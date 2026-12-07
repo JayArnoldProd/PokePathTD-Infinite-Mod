@@ -2,11 +2,12 @@ import { Projectile } from './Projectile.js';
 import { Sprite } from '../../utils/Sprite.js';
 import { playSound } from '../../file/audio.js';
 import { projectileData } from '../data/projectileData.js';
+import { isFossilPokemon, teamHasItem } from '../data/fossilData.js';
 
 const _REVYS_SPRITES = Object.values(projectileData);
 
 export class Tower extends Sprite {
-    constructor(main, x, y, ctx, pokemon, tile, teleportBuff = false) {
+    constructor(main, x, y, ctx, pokemon, tile, teleportBuff = false, isDoubleTeamClone = false) {
         pokemon?.ensureMegaStone?.();
         if (
             pokemon?.item &&
@@ -18,6 +19,7 @@ export class Tower extends Sprite {
 
         super(x, y, ctx, pokemon.sprite.image, pokemon.sprite.frames, 8, 0, pokemon.sprite.hold);
         this.main = main;
+        this.isDoubleTeamClone = isDoubleTeamClone;
 
         this.uid = this.uid ?? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -33,8 +35,27 @@ export class Tower extends Sprite {
         this.activeTimer = 1550;
 
         this.projectiles = [];
+        this.pyroBallSize = 20;
+        this.pyroBallWaveNumber = main?.area?.waveNumber;
+        this.lunarBlessingAura = false;
+        this.lunarBlessingTargets = new Set();
+        this.lunarBlessingStatusCount = null;
+        this.geocontrolNearbyAllyCount = null;
+        this.geocontrolNearbyEnemyCount = null;
         this.beams = []; 
+        this.dragonEnergyBeams = [];
+        this.dragonEnergyDamageCooldowns = new Map();
         this.voltSurgeChains = [];
+        this.dischargeRelayMegaPowerBonus = 0;
+        this.dischargeRelayMegaBonusWave = main?.area?.waveNumber;
+        this.dischargeRelayMegaActivatedAt = null;
+        this.dischargeRelayMegaAttackReady = false;
+        this.magmaChamberCharge = 0;
+        this.magmaChamberStacks = 0;
+        this.dischargeCoilCharge = 0;
+        this.dischargeCoilStacks = 0;
+        this.blueFlareOrbitalBonus = 0;
+        this.blueFlareRangeBonus = 0;
 
         this.ability = pokemon.ability;
         this.rangeType = pokemon.rangeType;
@@ -55,7 +76,12 @@ export class Tower extends Sprite {
         this.isMounted = false;
         this.isPassenger = false;
         this.carriedBy = null;
-        this.passengerYOffset = -13;
+        this.passengerYOffset = (
+            (tile?.tower?.ability?.id === 'unburden' && tile?.tower?.item?.id === 'escapeRope') ||
+            tile?.tower?.ability?.id === 'mountainPlatform'
+        )
+            ? -23
+            : -13;
 
         // HABILIDADES
         this.ricochet = pokemon.ricochet;
@@ -73,6 +99,8 @@ export class Tower extends Sprite {
 
         this.secretSwordSide = 1;
         this.secretSwordEffects = [];
+        this.cutSlashDirection = 1;
+        this.cutFollowUp = null;
         this.shadowClawEffects = [];
         this.shadowClawAttackCount = 0;
         this.intrepidSwordCharge = 0;
@@ -81,6 +109,7 @@ export class Tower extends Sprite {
         this.dauntlessShieldBuffTimer = 0;
         this.directionalAreaEffects  = [];
         this.damageBoost = 0;
+        this.focusLastTarget = null;
 
         this.abilityField = [
             'spiralDrain',
@@ -107,6 +136,7 @@ export class Tower extends Sprite {
         this.teleportBuff = teleportBuff;
         this.amnesiaStacks = 0;
         this.feathers = 0;
+        this.aerochorroProjectileCount = 3;
         this.isMagnetized = false;
         this.slowStartTimer = 0;
         this.relicSongSpin = 0;
@@ -117,6 +147,7 @@ export class Tower extends Sprite {
 
         this.shiftGearSpeed = 0;
         this.hitCount = 0;
+        this.chargeAttackCount = 0;
         this.spikyShieldChance = 0;
 
         this.bulkUpTimer = false;
@@ -133,12 +164,17 @@ export class Tower extends Sprite {
         this.luckyPunchStack = 0;
         this.luckyPunchTimer = 0;
 
+        this.rhythmChangeAttackCount = 0;
+        this.rhythmChangeAriaReady = false;
+        this.rhythmChangeMarkedEnemies = new Set();
+        this.rhythmChangePendingVolleyEnemies = new Set();
+
         this.cherrimForm = false;
         this.lastTarget = null;
         this.solrockSwitchCooldown = 0;
 
         this.pokemon = pokemon;
-        this.pokemon.tilePosition = tile.id;
+        if (!this.isDoubleTeamClone) this.pokemon.tilePosition = tile.id;
 
         this.projectile = {
             sprite: pokemon.projectile.sprite,
@@ -171,11 +207,17 @@ export class Tower extends Sprite {
         this.criticalAura = false;
         this.criticalDamageAura = false;
         this.genesisAura = false;
+        this.blazeKickPhase = 0;
         this.cryogenicCannonHits = new Map();
+        this.thunderCageWalls = [];
+        this.thunderCageExplosions = [];
+        this.thunderCageEnemyPositions = new Map();
+        this.thunderCageOrigin = null;
 
         this.setTowerStats();
 
         this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
+        this.stunTimer = 0;
         this.targetMode = pokemon.targetMode;
 
         this.castformTransform();
@@ -241,18 +283,20 @@ export class Tower extends Sprite {
         }
 
         if (this.attackType === 'orbital') this.spawnOrbitales();
-        this.pokemon.stadistics['deployed'] = (pokemon.stadistics['deployed'] ?? 0) + 1;
+        if (!this.isDoubleTeamClone) {
+            this.pokemon.stadistics['deployed'] = (pokemon.stadistics['deployed'] ?? 0) + 1;
+        }
     }
 
     castformTransform() {
         if (this.pokemon.specie.id == 61) {
             if (this.tile.land == 2 || (this.tile.land == 1 && this.pokemon?.item?.id == 'fertiliser') || this.carriedBy == 'grassPlatform') this.updateTowerSprite(this.pokemon.sprite.imageGrass, this.pokemon.sprite.framesGrass, this.pokemon.specie.projectileGrass);
             else if (this.tile.land == 3 || (this.tile.land == 1 && this.pokemon?.item?.id == 'squirtBottle') || this.carriedBy == 'icePlatform') this.updateTowerSprite(this.pokemon.sprite.imageWater, this.pokemon.sprite.framesWater, this.pokemon.specie.projectileWater);
-            else if (this.tile.land == 4 || (this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit')) this.updateTowerSprite(this.pokemon.sprite.imageMountain, this.pokemon.sprite.framesMountain, this.pokemon.specie.projectileMountain);      
+            else if (this.tile.land == 4 || (this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit') || this.carriedBy == 'mountainPlatform') this.updateTowerSprite(this.pokemon.sprite.imageMountain, this.pokemon.sprite.framesMountain, this.pokemon.specie.projectileMountain);
         } else if (this.pokemon?.adn?.id == 61) {
             if (this.tile.land == 2 || (this.tile.land == 1 && this.pokemon?.item?.id == 'fertiliser') || this.carriedBy == 'grassPlatform') this.updateTowerSprite(this.pokemon.adn.sprite.imageGrass, this.pokemon.adn.sprite.framesGrass, this.pokemon.adn.projectileGrass);
             else if (this.tile.land == 3 || (this.tile.land == 1 && this.pokemon?.item?.id == 'squirtBottle') || this.carriedBy == 'icePlatform') this.updateTowerSprite(this.pokemon.adn.sprite.imageWater, this.pokemon.adn.sprite.framesWater, this.pokemon.adn.projectileWater);
-            else if (this.tile.land == 4 || (this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit')) this.updateTowerSprite(this.pokemon.adn.sprite.imageMountain, this.pokemon.adn.sprite.framesMountain, this.pokemon.adn.projectileMountain);      
+            else if (this.tile.land == 4 || (this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit') || this.carriedBy == 'mountainPlatform') this.updateTowerSprite(this.pokemon.adn.sprite.imageMountain, this.pokemon.adn.sprite.framesMountain, this.pokemon.adn.projectileMountain);
         }
 
         if (this.pokemon.specie.id == 102) {
@@ -368,7 +412,97 @@ export class Tower extends Sprite {
         this.orbital = this.pokemon.orbital;
         if (this.attackType === 'orbital') this.refreshOrbitalProjectiles();
         else this.projectiles = this.projectiles.filter(p => !p?.orbit);
-        this.updateTowerSprite();
+        if (this.ability?.id === 'rhythmChange' && this.rhythmChangeAriaReady) {
+            this.updateTowerSprite(this.pokemon.sprite.imageAria, this.pokemon.sprite.framesAria);
+        } else {
+            this.updateTowerSprite();
+        }
+    }
+
+    syncDoubleTeamSourceStats() {
+        const source = this.doubleTeamSource;
+        if (!this.isDoubleTeamClone || !source) return;
+
+        for (const stat of [
+            'basePower', 'power', 'speed', 'attackSpeed', 'critical', 'range', 'innerRange',
+            'rangeType', 'attackType', 'ability', 'revealInvisible', 'powerAura', 'criticalAura',
+            'criticalDamageAura', 'triageAura', 'illuminateAura', 'genesisAura', 'lunarBlessingAura',
+            'wacanAura', 'geocontrolNearbyAllyCount', 'geocontrolNearbyEnemyCount'
+        ]) {
+            this[stat] = source[stat];
+        }
+
+        this.projectile = { ...source.projectile };
+        this.targetMode = source.targetMode;
+    }
+
+    getBombardmentSplash() {
+        const splashBonus = this.pokemon?.item?.id === 'jawFossil'
+            ? this.main.player.fossilInTeam * 8
+            : 0;
+        return (this.pokemon?.bombardmentSplash ?? 0) + splashBonus;
+    }
+
+    getGeocontrolNearbyCounts() {
+        const isInRange = target => target?.center &&
+            Math.hypot(target.center.x - this.center.x, target.center.y - this.center.y) <= this.range;
+        const allies = (this.main.area.towers || []).filter(tower =>
+            tower !== this && isInRange(tower)
+        ).length;
+        const enemies = (this.main.area.enemies || []).filter(enemy =>
+            enemy && enemy.hp > 0 && !enemy.dying && isInRange(enemy)
+        ).length;
+
+        return { allies, enemies };
+    }
+
+    getStatusChargeBonus() {
+        let stacks = 0;
+        if (this.ability?.id === 'magmaChamber') stacks = this.magmaChamberStacks;
+        else if (this.ability?.id === 'dischargeCoil') stacks = this.dischargeCoilStacks;
+
+        return {
+            power: stacks * 200,
+            range: stacks * 50
+        };
+    }
+
+    resetStatusChargeForWave() {
+        if (!['magmaChamber', 'dischargeCoil'].includes(this.ability?.id)) return;
+
+        this.magmaChamberCharge = 0;
+        this.magmaChamberStacks = 0;
+        this.dischargeCoilCharge = 0;
+        this.dischargeCoilStacks = 0;
+        this.recalculatePower();
+
+        const pokemonScene = this.main.pokemonScene;
+        if (pokemonScene?.isOpen && pokemonScene.pokemon === this.pokemon) {
+            pokemonScene.update();
+        }
+    }
+
+    registerAerochorroCritical() {
+        if (this.ability?.id === 'aerochorro') this.aerochorroProjectileCount++;
+    }
+
+    getIllusionPowerMultiplier() {
+        if (this.ability?.id !== 'illusion') return 1;
+
+        const challengeLevelCap = this.main?.area?.inChallenge?.lvlCap;
+        const missingLevels = (this.main?.team?.pokemon ?? []).reduce((total, pokemon) => {
+            const level = typeof challengeLevelCap === 'number'
+                ? challengeLevelCap
+                : Number(pokemon?.lvl) || 0;
+            return total + Math.max(0, 100 - level);
+        }, 0);
+
+        return 1 + missingLevels * 0.003;
+    }
+
+    getChillingNeighCriticalDamageMultiplier() {
+        if (this.ability?.id !== 'chillingNeigh' && this.carriedBy !== 'chillingNeigh') return 1;
+        return 1 + (this.main.area.defeatedEnemiesWave || 0) * 0.03;
     }
 
     setTowerStats() {
@@ -440,6 +574,10 @@ export class Tower extends Sprite {
         if (this.ability?.id == 'grimNeigh' || this.carriedBy == 'grimNeigh') {
             this.power += (this.main.area.defeatedEnemiesWave * 3);
             this.projectile.power += (this.main.area.defeatedEnemiesWave * 3);
+        }
+
+        if (this.ability?.id == 'chillingNeigh' || this.carriedBy == 'chillingNeigh') {
+            this.range += this.main.area.defeatedEnemiesWave;
         }
 
         if (this.ability?.id == 'laundryGoRound') {
@@ -574,7 +712,7 @@ export class Tower extends Sprite {
             } 
         }
 
-        if (this.carriedBy == 'grassPlatform' || this.carriedBy == 'icePlatform') this.speed -= (this.speed * 0.15);
+        if (this.carriedBy == 'grassPlatform' || this.carriedBy == 'icePlatform' || this.carriedBy == 'mountainPlatform') this.speed -= (this.speed * 0.15);
         if (this.carriedBy == 'mount' && this.ability.id === 'supremeCommanders') this.speed -= (this.speed * 0.25);
             
         if (this.pokemon?.item?.id == 'metalPowder') this.speed += (this.speed / 4);
@@ -606,6 +744,11 @@ export class Tower extends Sprite {
         if (this.pokemon?.item?.id == 'xSpeed') {
             this.speed -= (this.ability?.id == 'simple') ? (this.speed * 0.35) : (this.speed * 0.2);
         }
+        if (this.pokemon?.item?.id == 'speedMint') {
+            this.speed -= (this.ability?.id == 'simple') ? (this.speed * 0.525) : (this.speed * 0.3);
+            this.range *= 0.8;
+        }
+
         if (this.pokemon?.item?.id == 'wrestlingMask') this.speed -= (this.speed * 0.35);
         if (this.pokemon?.item?.id == 'muscleBand') this.speed += (this.speed * 0.25);
 
@@ -629,14 +772,14 @@ export class Tower extends Sprite {
 
         if (
             this.tile && 
-            (this.tile.land === 4 || this.tile.land  == 1 && this.pokemon?.item?.id == 'hikingKit') && 
+            (this.tile.land === 4 || this.carriedBy == 'mountainPlatform' || this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit') &&
             (this.pokemon.ability.id === 'vigilant' || this.pokemon.ability.id === 'vigilantFrisk' || this.pokemon.ability.id === 'castform')
         ) {
             this.range = this.range * 2;
         }
 
         if (
-            this.tile && this.tile.land === 4 && this.pokemon.ability.id === 'noGuard'
+            this.tile && (this.tile.land === 4 || this.carriedBy == 'mountainPlatform') && this.pokemon.ability.id === 'noGuard'
         ) {
             this.range = this.range * 3;
         }
@@ -758,6 +901,16 @@ export class Tower extends Sprite {
         if (this.pokemon?.item?.id == 'starCandy') this.range += Math.min(140, this.main.player.stars * 0.035);
         if (this.pokemon?.item?.id == 'prismScale') this.range += this.main.player.ribbons * 0.5;
         if ([165, 175, 176, 233].includes(this.pokemon.id) && this.main.area.sacredSword) this.range = this.range * 1.2;
+        this.range += this.blueFlareRangeBonus ?? 0;
+        this.power = Math.ceil(this.power * this.getIllusionPowerMultiplier());
+        const statusChargeBonus = this.getStatusChargeBonus();
+        this.power += statusChargeBonus.power;
+        this.range += statusChargeBonus.range;
+        this.projectile.power = this.power;
+        if (this.ability?.id === 'cut') {
+            this.speed *= Math.pow(0.99, this.main.area.defeatedEnemiesWaveByUB || 0);
+        }
+        this.updateBlueFlareOrbitalRange();
 
     }
 
@@ -770,7 +923,13 @@ export class Tower extends Sprite {
         this.triageAura = false;
         this.illuminateAura = false;
         this.genesisAura = false;
+        this.lunarBlessingAura = false;
         this.power = this.basePower;
+        if (this.pokemon?.item?.id === 'coverFossil') {
+            const fossilPowerBonus = 80 * this.main.player.fossilInTeam;
+            this.power += fossilPowerBonus;
+            this.projectile.power += fossilPowerBonus;
+        }
         this.speed = this.pokemon.speed;
         this.range = this.pokemon.range;
 
@@ -860,6 +1019,10 @@ export class Tower extends Sprite {
         if (this.ability?.id == 'grimNeigh' || this.carriedBy == 'grimNeigh') {
             this.power += (this.main.area.defeatedEnemiesWave * 3);
             this.projectile.power += (this.main.area.defeatedEnemiesWave * 3);
+        }
+
+        if (this.ability?.id == 'chillingNeigh' || this.carriedBy == 'chillingNeigh') {
+            this.range += this.main.area.defeatedEnemiesWave;
         }
 
         if (this.ability?.id == 'laundryGoRound') {
@@ -973,7 +1136,7 @@ export class Tower extends Sprite {
             } 
         }
 
-        if (this.carriedBy == 'grassPlatform' || this.carriedBy == 'icePlatform') this.speed -= (this.speed * 0.15);
+        if (this.carriedBy == 'grassPlatform' || this.carriedBy == 'icePlatform' || this.carriedBy == 'mountainPlatform') this.speed -= (this.speed * 0.15);
         if (this.carriedBy == 'mount' && this.ability.id === 'supremeCommanders') this.speed -= (this.speed * 0.25);
 
         if (this.pokemon?.item?.id == 'metalPowder') this.speed += (this.speed / 4);
@@ -1005,6 +1168,11 @@ export class Tower extends Sprite {
         if (this.pokemon?.item?.id == 'xSpeed') {
             this.speed -= (this.ability?.id == 'simple') ? (this.speed * 0.35) : (this.speed * 0.2);
         }
+        if (this.pokemon?.item?.id == 'speedMint') {
+            this.speed -= (this.ability?.id == 'simple') ? (this.speed * 0.525) : (this.speed * 0.3);
+            this.range *= 0.8;
+        }
+
         if (this.pokemon?.item?.id == 'wrestlingMask') this.speed -= (this.speed * 0.35);
         if (this.pokemon?.item?.id == 'muscleBand') this.speed += (this.speed * 0.25);
 
@@ -1017,14 +1185,14 @@ export class Tower extends Sprite {
         if (this.tile && this.pokemon?.item?.id === 'mitsuesCocktail' || 
             (this.tile.land === 2 || (this.tile.land == 1 && this.pokemon?.item?.id == 'fertiliser') || this.carriedBy == 'grassPlatform') && (this.pokemon.ability.id === 'ambusher' || this.pokemon.ability.id === 'castform'))
             this.power = Math.ceil(this.power * 2);
-        if (this.tile && (this.tile.land === 4 || this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit') && (this.pokemon.ability.id === 'vigilant' || this.pokemon.ability.id === 'vigilantFrisk' ||this.pokemon.ability.id === 'castform'))
+        if (this.tile && (this.tile.land === 4 || this.carriedBy == 'mountainPlatform' || this.tile.land == 1 && this.pokemon?.item?.id == 'hikingKit') && (this.pokemon.ability.id === 'vigilant' || this.pokemon.ability.id === 'vigilantFrisk' ||this.pokemon.ability.id === 'castform'))
             this.range = this.pokemon.range * 2;
         if (this.tile && (this.tile.land == 3 || (this.tile.land == 1 && this.pokemon?.item?.id == 'squirtBottle') || this.carriedBy == 'icePlatform') && (this.pokemon.ability.id === 'swimmer' || this.pokemon.ability.id === 'castform'))
             this.speed /= 2;
         if ([3,4,5,10,21,22,23,24,42,43,44,45].includes(this.main.area.routeNumber) && (this.pokemon.ability.id === 'doubleShotSand' || this.pokemon.ability.id === 'quadraShotSand')) {
             this.range = this.range * 2;
         }
-        if (this.tile && this.tile.land === 4 && this.pokemon.ability.id === 'noGuard') this.range = this.pokemon.range * 10;
+        if (this.tile && (this.tile.land === 4 || this.carriedBy == 'mountainPlatform') && this.pokemon.ability.id === 'noGuard') this.range = this.pokemon.range * 10;
         
         if (this.main.area.shellSmashActive && this.pokemon.ability.id === 'shellSmash') {
             this.speed -= (this.speed * 0.25);
@@ -1147,6 +1315,12 @@ export class Tower extends Sprite {
                 t.center.x - this.center.x,
                 t.center.y - this.center.y
             ) <= t.range + (t.pokemon?.item?.id === "revelationAroma" ? 25 : 0) + (t.pokemon?.item?.id === "sunflowerPetal" ? -40 : 0)
+        );
+
+        const hasNearbyLunarBlessing = this.main.area.towers.some(t =>
+            t.ability?.id === 'lunarBlessing' &&
+            t !== this &&
+            Math.hypot(t.center.x - this.center.x, t.center.y - this.center.y) <= t.range
         );
 
         const nearbyWacanAuras = this.main.area.towers.filter(t =>
@@ -1272,6 +1446,48 @@ export class Tower extends Sprite {
             ) ? true : false;
         }
 
+        const hasPlumeFossil = teamHasItem(this.main.team.pokemon, 'plumeFossil');
+        if (
+            hasPlumeFossil &&
+            this.main.player.health[this.main.area.routeNumber] <= 7 &&
+            isFossilPokemon(this.pokemon)
+        ) {
+            this.power = Math.ceil(this.power * 1.05);
+        }
+
+        if (hasNearbyLunarBlessing) {
+            const multiplier = 1 + this.getLunarBlessingStatusCount() * 0.005;
+            this.lunarBlessingAura = multiplier > 1 ? multiplier : false;
+            this.power = Math.ceil(this.power * multiplier);
+        }
+
+        if (this.ability?.id === 'geocontrol') {
+            const previousAllyCount = this.geocontrolNearbyAllyCount;
+            const previousEnemyCount = this.geocontrolNearbyEnemyCount;
+            const { allies, enemies } = this.getGeocontrolNearbyCounts();
+            this.geocontrolNearbyAllyCount = allies;
+            this.geocontrolNearbyEnemyCount = enemies;
+            this.power = Math.ceil(this.power * (1 + allies * 0.03 + enemies * 0.02));
+
+            if (
+                (previousAllyCount !== allies || previousEnemyCount !== enemies) &&
+                this.main.pokemonScene?.isOpen &&
+                this.main.pokemonScene.pokemon === this.pokemon
+            ) {
+                this.main.pokemonScene.update();
+            }
+        }
+
+        this.range += this.blueFlareRangeBonus ?? 0;
+        this.power = Math.ceil(this.power * this.getIllusionPowerMultiplier());
+        const statusChargeBonus = this.getStatusChargeBonus();
+        this.power += statusChargeBonus.power;
+        this.range += statusChargeBonus.range;
+        if (this.ability?.id === 'cut') {
+            this.speed *= Math.pow(0.99, this.main.area.defeatedEnemiesWaveByUB || 0);
+        }
+        this.updateBlueFlareOrbitalRange();
+        this.power += this.dischargeRelayMegaPowerBonus;
         this.projectile.power = this.power;
 
         if (this.bombardZone) {
@@ -1343,7 +1559,22 @@ export class Tower extends Sprite {
         }
     }
 
-    draw() { // METODO DRAW
+    draw() {
+        if (!this.isDoubleTeamClone) return this.drawContents();
+
+        this.ctx.save();
+        this.ctx.globalAlpha *= 0.5;
+        this.ctx.filter = 'grayscale(1) sepia(1) hue-rotate(145deg) saturate(2) brightness(1.3)';
+        try {
+            this.drawContents();
+        } finally {
+            this.ctx.restore();
+        }
+    }
+
+    drawContents() { // METODO DRAW
+        if (this.ability?.id === 'thunderCage') this.drawThunderCage();
+
         if (['discharge', 'flameBody', 'blizzard'].includes(this.ability?.id)) {
             const auraAlpha = this.getEffectOpacity('auras') ?? 1;
             const color = this.pokemon.specie.color || '#ffffff';
@@ -1437,7 +1668,11 @@ export class Tower extends Sprite {
                 this.ctx.globalCompositeOperation = 'source-over';
                 this.ctx.lineCap = 'round';
 
-                this.ctx.strokeStyle = 'rgba(190, 110, 255, 0.22)';
+                const isBlazeKick = w.blazeKickStyle != null;
+
+                this.ctx.strokeStyle = isBlazeKick
+                    ? 'rgba(255, 120, 25, 0.24)'
+                    : 'rgba(190, 110, 255, 0.22)';
                 this.ctx.lineWidth = 4;
 
                 const steps = 18;
@@ -1496,29 +1731,42 @@ export class Tower extends Sprite {
                 const r = parseInt(hex.substring(0, 2), 16) || 153;
                 const g = parseInt(hex.substring(2, 4), 16) || 51;
                 const b = parseInt(hex.substring(4, 6), 16) || 204;
+                const blazeR = 255;
+                const blazeG = w.blazeKickStyle === 'front' ? 190 : (w.blazeKickStyle === 'sweep' ? 95 : 55);
+                const blazeB = w.blazeKickStyle === 'front' ? 45 : 12;
 
                 // Resplandor
                 this.ctx.shadowBlur = 4;
-                this.ctx.shadowColor = `rgba(${r}, ${g}, ${b}, 0.8)`;
-                this.ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.28)`;
+                this.ctx.shadowColor = isBlazeKick
+                    ? `rgba(${blazeR}, ${blazeG}, ${blazeB}, 0.9)`
+                    : `rgba(${r}, ${g}, ${b}, 0.8)`;
+                this.ctx.fillStyle = isBlazeKick
+                    ? `rgba(${blazeR}, ${blazeG}, ${blazeB}, 0.32)`
+                    : `rgba(${r}, ${g}, ${b}, 0.28)`;
                 drawBlade();
                 this.ctx.fill();
 
                 // Cuerpo principal
                 this.ctx.shadowBlur = 2;
-                this.ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.9)`;
+                this.ctx.fillStyle = isBlazeKick
+                    ? `rgba(${blazeR}, ${blazeG}, ${blazeB}, 0.92)`
+                    : `rgba(${r}, ${g}, ${b}, 0.9)`;
                 drawBlade();
                 this.ctx.fill();
 
                 // Borde
                 this.ctx.shadowBlur = 0;
-                this.ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.95)`;
+                this.ctx.strokeStyle = isBlazeKick
+                    ? `rgba(255, 225, 120, 0.95)`
+                    : `rgba(${r}, ${g}, ${b}, 0.95)`;
                 this.ctx.lineWidth = 2;
                 drawBlade();
                 this.ctx.stroke();
 
                 // Núcleo
-                this.ctx.strokeStyle = `rgba(${Math.min(255, r + 35)}, ${Math.min(255, g + 35)}, ${Math.min(255, b + 35)}, 0.95)`;
+                this.ctx.strokeStyle = isBlazeKick
+                    ? 'rgba(255, 245, 190, 0.95)'
+                    : `rgba(${Math.min(255, r + 35)}, ${Math.min(255, g + 35)}, ${Math.min(255, b + 35)}, 0.95)`;
                 this.ctx.lineWidth = 1;
                 drawBlade();
                 this.ctx.stroke();
@@ -1537,7 +1785,9 @@ export class Tower extends Sprite {
                     this.ctx.beginPath();
                     this.ctx.arc(px, py, (1.5 + (i % 3) * 0.7) * pulse, 0, Math.PI * 2);
 
-                    this.ctx.fillStyle = 'rgba(220, 160, 255, 0.75)';
+                    this.ctx.fillStyle = w.blazeKickStyle
+                        ? 'rgba(255, 205, 80, 0.85)'
+                        : 'rgba(220, 160, 255, 0.75)';
                     this.ctx.fill();
                 }
 
@@ -1753,7 +2003,7 @@ export class Tower extends Sprite {
             this.ctx.save();
 
             const color = this.pokemon.specie.color;
-            const isRockThrow = this.ability?.id === 'rockThrow';
+            const isRectangularBombardment = ['rockThrow', 'dragonEnergy'].includes(this.ability?.id);
 
             const bombardmentArea = this.pokemon.bombardmentArea ?? 0;
             const zoneWidth = bombardmentArea * 5;
@@ -1762,14 +2012,14 @@ export class Tower extends Sprite {
             const zoneAngle = Math.atan2(
                 this.bombardZone.y - this.center.y,
                 this.bombardZone.x - this.center.x
-            ) + Math.PI / 2;
+            ) + (this.ability?.id === 'dragonEnergy' ? 0 : Math.PI / 2);
 
             this.ctx.save();
 
             this.ctx.globalAlpha = 0.2 * bombardmentOpacity;
             this.ctx.fillStyle = color;
 
-            if (isRockThrow) {
+            if (isRectangularBombardment) {
                 this.ctx.save();
                 this.ctx.translate(this.bombardZone.x, this.bombardZone.y);
                 this.ctx.rotate(zoneAngle);
@@ -1798,7 +2048,7 @@ export class Tower extends Sprite {
             this.ctx.strokeStyle = color;
             this.ctx.lineWidth = 2;
 
-            if (isRockThrow) {
+            if (isRectangularBombardment) {
                 this.ctx.save();
                 this.ctx.translate(this.bombardZone.x, this.bombardZone.y);
                 this.ctx.rotate(zoneAngle);
@@ -1836,7 +2086,7 @@ export class Tower extends Sprite {
             this.ctx.restore();
 
             (this.bombardShells || []).forEach(shell => {
-                let splashRadius = this.pokemon.bombardmentSplash / 2;
+                let splashRadius = this.getBombardmentSplash() / 2;
                 let splashRadiusBonus = 0;
                 if (this.pokemon?.ability?.id == 'diamondStorm') {
                     const carbink = this.main.area.towers.find(t => t.pokemon?.specie?.key === 'carbink');
@@ -1851,6 +2101,30 @@ export class Tower extends Sprite {
                 if (!shell.impacted) {
                     const t = shell.progress;
 
+                    if (shell.isPyroBall) {
+                        const x = shell.from.x + (shell.to.x - shell.from.x) * t;
+                        const y = shell.from.y + (shell.to.y - shell.from.y) * t;
+                        const direction = shell.returning ? -1 : 1;
+                        const angle = Math.atan2(
+                            (shell.to.y - shell.from.y) * direction,
+                            (shell.to.x - shell.from.x) * direction
+                        );
+
+                        this.ctx.globalAlpha = this.getEffectOpacity('projectiles') ?? 1;
+                        this.ctx.translate(x, y);
+                        this.ctx.rotate(angle);
+                        this.ctx.shadowColor = 'rgba(255, 76, 12, 0.9)';
+                        this.ctx.shadowBlur = 12;
+
+                        if (this.bombardShellSprite?.complete) {
+                            this.ctx.drawImage(this.bombardShellSprite, -shell.size / 2, -shell.size / 2, shell.size, shell.size);
+                        } else {
+                            this.ctx.fillStyle = '#ff4c0c';
+                            this.ctx.beginPath();
+                            this.ctx.arc(0, 0, shell.size / 2, 0, Math.PI * 2);
+                            this.ctx.fill();
+                        }
+                    } else {
                     // sombra proyectada en el punto de impacto, mientras cae
                     this.ctx.globalAlpha = 0.2 * (this.getEffectOpacity('projectiles') ?? 1);
                     this.ctx.fillStyle = '#000';
@@ -1882,6 +2156,28 @@ export class Tower extends Sprite {
                         this.ctx.stroke();
 
                         this.ctx.restore();
+                    } else if (shell.isIce) {
+                        const x = shell.from.x + (shell.to.x - shell.from.x) * t;
+                        const y = shell.from.y + (shell.to.y - shell.from.y) * t;
+                        const size = Math.max(8, splashRadius * 0.9);
+
+                        this.ctx.save();
+                        this.ctx.translate(x, y);
+                        this.ctx.rotate(Math.PI * 0.25);
+                        this.ctx.shadowColor = 'rgba(185, 225, 255, 0.8)';
+                        this.ctx.shadowBlur = 8;
+                        this.ctx.fillStyle = 'rgba(205, 240, 255, 0.95)';
+                        this.ctx.strokeStyle = 'rgba(245, 252, 255, 1)';
+                        this.ctx.lineWidth = 1;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(0, -size);
+                        this.ctx.lineTo(size * 0.55, 0);
+                        this.ctx.lineTo(0, size);
+                        this.ctx.lineTo(-size * 0.55, 0);
+                        this.ctx.closePath();
+                        this.ctx.fill();
+                        this.ctx.stroke();
+                        this.ctx.restore();
                     } else {
                         const x = shell.from.x + (shell.to.x - shell.from.x) * t;
                         const y = shell.from.y + (shell.to.y - shell.from.y) * t;
@@ -1902,6 +2198,7 @@ export class Tower extends Sprite {
                             this.ctx.arc(0, 0, splashRadius, 0, Math.PI * 2);
                             this.ctx.fill();
                         }
+                    }
                     }
                 } else {
                     const duration = 400;
@@ -2213,19 +2510,22 @@ export class Tower extends Sprite {
 
                 const isCeaselessEdge = effect.ability === 'ceaselessEdge';
                 const isIntrepidSword = effect.ability === 'intrepidSword';
-                const primaryColor = isCeaselessEdge ? '#2b4347' : isIntrepidSword ? '#fff2a6' : '#ffffff';
+                const isCut = effect.ability === 'cut';
+                const primaryColor = isCeaselessEdge ? '#2b4347' : isIntrepidSword ? '#fff2a6' : isCut ? '#e5e0a1' : '#ffffff';
                 const transparentColor = isCeaselessEdge
                     ? 'rgba(154, 32, 53, 0)'
                     : isIntrepidSword
                         ? 'rgba(255, 140, 0, 0)'
-                        : 'rgba(120, 200, 255, 0)';
+                        : isCut
+                            ? 'rgba(181, 171, 100, 0)'
+                            : 'rgba(120, 200, 255, 0)';
 
                 this.ctx.save();
 
                 this.ctx.globalAlpha = alpha;
                 this.ctx.lineJoin = 'round';
 
-                this.ctx.shadowColor = isCeaselessEdge ? '#2b4347' : isIntrepidSword ? '#ff9d00' : '#b8f8ff';
+                this.ctx.shadowColor = isCeaselessEdge ? '#2b4347' : isIntrepidSword ? '#ff9d00' : isCut ? '#b5ab64' : '#b8f8ff';
                 this.ctx.shadowBlur = 4;
 
                 // Hoja
@@ -2240,12 +2540,16 @@ export class Tower extends Sprite {
                     ? 'rgba(43, 67, 71, 0.95)'
                     : isIntrepidSword
                         ? 'rgba(255, 245, 180, 0.98)'
-                        : 'rgba(255, 255, 255, 0.95)');
+                        : isCut
+                            ? 'rgba(245, 240, 185, 0.98)'
+                            : 'rgba(255, 255, 255, 0.95)');
                 grad.addColorStop(0.5, isCeaselessEdge
                     ? 'rgba(154, 32, 53, 0.85)'
                     : isIntrepidSword
                         ? 'rgba(255, 157, 0, 0.85)'
-                        : 'rgba(170, 235, 255, 0.75)');
+                        : isCut
+                            ? 'rgba(181, 171, 100, 0.85)'
+                            : 'rgba(170, 235, 255, 0.75)');
                 grad.addColorStop(1, transparentColor);
 
                 this.ctx.fillStyle = grad;
@@ -2415,7 +2719,8 @@ export class Tower extends Sprite {
             this.ctx.restore();
         }
 
-        if (this.powerAura || this.criticalAura || this.criticalDamageAura || this.triageAura || this.genesisAura || this.wacanAura) {
+        const hasLunarBlessingVisual = Boolean(this.lunarBlessingAura && this.ability?.id !== 'lunarBlessing');
+        if (this.powerAura || hasLunarBlessingVisual || this.criticalAura || this.criticalDamageAura || this.triageAura || this.genesisAura || this.wacanAura) {
             const now = Date.now();
             const pulse = 1 + 0.08 * Math.sin(now / 180);
             const baseInner = 6;
@@ -2428,6 +2733,7 @@ export class Tower extends Sprite {
 
             const baseColors = {
                 power: { r: 255, g: 180, b: 50 },
+                lunarBlessing: { r: 255, g: 40, b: 240 },
                 critical: { r: 180, g: 0, b: 255 },
                 triage: { r: 50, g: 200, b: 255 },
                 criticalDamage: { r: 255, g: 50, b: 50 }
@@ -2435,6 +2741,7 @@ export class Tower extends Sprite {
 
             const auraColors = {
                 power: { inner: 'rgba(255,200,50,0.28)', middle: 'rgba(255,150,40,0.16)', outer: 'rgba(255,120,20,0.06)' },
+                lunarBlessing: { inner: 'rgba(255,40,240,0.42)', middle: 'rgba(220,0,190,0.24)', outer: 'rgba(170,0,150,0.12)' },
                 critical: { inner: 'rgba(180,0,255,0.38)', middle: 'rgba(140,0,220,0.26)', outer: 'rgba(100,0,180,0.16)' },
                 triage: { inner: 'rgba(50,200,255,0.28)', middle: 'rgba(40,150,255,0.16)', outer: 'rgba(20,120,255,0.06)' },
                 criticalDamage: { inner: 'rgba(255,50,50,0.38)', middle: 'rgba(220,30,30,0.26)', outer: 'rgba(180,0,0,0.16)' }
@@ -2442,13 +2749,14 @@ export class Tower extends Sprite {
 
             let key = [];
             if (this.powerAura || this.wacanAura) key.push('power');
+            if (hasLunarBlessingVisual) key.push('lunarBlessing');
             if (this.criticalAura) key.push('critical');
             if (this.triageAura) key.push('triage');
             if (this.criticalDamageAura) key.push('criticalDamage');
             key.sort();
             key = key.join('+');
 
-            let colors = auraColors[key];
+            let colors = hasLunarBlessingVisual ? auraColors.lunarBlessing : auraColors[key];
             if (!colors) {
                 const activeAuras = key.split('+').filter(k => k);
                 if (activeAuras.length === 0) colors = auraColors.power;
@@ -2484,8 +2792,9 @@ export class Tower extends Sprite {
             this.ctx.lineWidth = 1.2 * pulse;
 
             let strokeColor;
-            if (this.triageAura && !this.powerAura && !this.criticalAura && !this.criticalDamageAura) strokeColor = 'rgba(50,180,255,0.14)';
-            else if (this.powerAura && !this.criticalAura && !this.triageAura && !this.criticalDamageAura) strokeColor = 'rgba(255,180,50,0.18)';
+            if (hasLunarBlessingVisual) strokeColor = 'rgba(255,40,240,0.4)';
+            else if (this.triageAura && !this.powerAura && !this.lunarBlessingAura && !this.wacanAura && !this.criticalAura && !this.criticalDamageAura) strokeColor = 'rgba(50,180,255,0.14)';
+            else if ((this.powerAura || this.wacanAura) && !this.lunarBlessingAura && !this.criticalAura && !this.triageAura && !this.criticalDamageAura) strokeColor = 'rgba(255,180,50,0.18)';
             else if (this.criticalAura && !this.powerAura && !this.triageAura && !this.criticalDamageAura) strokeColor = 'rgba(180,80,200,0.14)';
             else if (this.criticalDamageAura && !this.powerAura && !this.criticalAura && !this.triageAura) strokeColor = 'rgba(255,80,80,0.18)';
             else strokeColor = 'rgba(200,100,150,0.16)';
@@ -2795,6 +3104,79 @@ export class Tower extends Sprite {
             this.ctx.restore();
         }
 
+        (this.dragonEnergyBeams || []).forEach(beam => {
+            const linearProgress = Math.min(beam.elapsed / beam.travelDuration, 1);
+            const travelProgress = linearProgress * linearProgress;
+            const fadeProgress = Math.max(
+                0,
+                1 - (beam.elapsed - beam.travelDuration) / (beam.duration - beam.travelDuration)
+            );
+            const traveledDistance = beam.totalLength * travelProgress;
+            const drawBeamPath = () => {
+                let end = beam.points[0];
+                this.ctx.beginPath();
+                this.ctx.moveTo(end.x, end.y);
+
+                for (let i = 1; i < beam.points.length; i++) {
+                    const start = beam.points[i - 1];
+                    const next = beam.points[i];
+
+                    if (traveledDistance >= next.distance) {
+                        end = next;
+                        this.ctx.lineTo(end.x, end.y);
+                        continue;
+                    }
+
+                    const segmentLength = next.distance - start.distance;
+                    const segmentProgress = segmentLength > 0
+                        ? (traveledDistance - start.distance) / segmentLength
+                        : 0;
+                    end = {
+                        x: start.x + (next.x - start.x) * segmentProgress,
+                        y: start.y + (next.y - start.y) * segmentProgress
+                    };
+                    this.ctx.lineTo(end.x, end.y);
+                    break;
+                }
+
+                return end;
+            };
+
+            this.ctx.save();
+            const beamFade = fadeProgress * (this.getEffectOpacity('bombardment') ?? 1);
+            const bombardmentOpacity = this.getEffectOpacity('bombardment');
+            this.ctx.globalAlpha = beamFade;
+            this.ctx.globalCompositeOperation = 'source-over';
+            this.ctx.lineCap = 'round';
+            this.ctx.shadowColor = `rgba(255, 40, 90, ${bombardmentOpacity * 0.7})`;
+            this.ctx.shadowBlur = 14;
+            this.ctx.strokeStyle = `rgba(255, 40, 90, ${bombardmentOpacity * 0.45})`;
+            this.ctx.lineWidth = 24;
+            drawBeamPath();
+            this.ctx.stroke();
+
+            this.ctx.globalAlpha = beamFade;
+            this.ctx.shadowBlur = 0;
+            this.ctx.lineWidth = 12;
+            this.ctx.strokeStyle = `rgba(255, 40, 90, ${bombardmentOpacity * 0.9})`;
+            drawBeamPath();
+            this.ctx.stroke();
+
+            this.ctx.globalAlpha = beamFade;
+            this.ctx.strokeStyle = `rgba(255, 240, 243, ${bombardmentOpacity})`;
+            this.ctx.lineWidth = 3;
+            const end = drawBeamPath();
+            this.ctx.stroke();
+
+            this.ctx.shadowColor = `rgba(255, 176, 193, ${bombardmentOpacity})`;
+            this.ctx.shadowBlur = 6;
+            this.ctx.fillStyle = `rgba(255, 244, 246, ${bombardmentOpacity})`;
+            this.ctx.beginPath();
+            this.ctx.arc(end.x, end.y, 5, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.restore();
+        });
+
         if (['intrepidSword', 'dauntlessShield'].includes(this.ability?.id)) {
             const isDauntlessShield = this.ability.id === 'dauntlessShield';
             const buffTimer = isDauntlessShield ? this.dauntlessShieldBuffTimer : this.intrepidSwordBuffTimer;
@@ -2816,6 +3198,38 @@ export class Tower extends Sprite {
             this.ctx.lineWidth = 1;
             this.ctx.strokeStyle = '#000';
             this.ctx.strokeRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2);
+            this.ctx.restore();
+        }
+
+        if (['magmaChamber', 'dischargeCoil'].includes(this.ability?.id)) {
+            const isMagmaChamber = this.ability.id === 'magmaChamber';
+            const charge = isMagmaChamber ? this.magmaChamberCharge : this.dischargeCoilCharge;
+            const stacks = isMagmaChamber ? this.magmaChamberStacks : this.dischargeCoilStacks;
+            const barWidth = 28;
+            const barHeight = 4;
+            const barX = this.center.x - barWidth / 2;
+            const barY = this.position.y + offsetY - barHeight - 2 + passengerOffset;
+            const barColor = isMagmaChamber ? '#ed3b32' : '#f5d328';
+
+            this.ctx.save();
+            this.ctx.fillStyle = '#222';
+            this.ctx.fillRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2);
+            this.ctx.fillStyle = barColor;
+            this.ctx.fillRect(barX, barY, barWidth * Math.min(1, charge / 100), barHeight);
+            this.ctx.lineWidth = 1;
+            this.ctx.strokeStyle = '#000';
+            this.ctx.strokeRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2);
+
+            if (stacks > 0) {
+                this.ctx.font = 'bold 8px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'bottom';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeStyle = '#000';
+                this.ctx.strokeText('x' + stacks, this.center.x, barY - 2);
+                this.ctx.fillStyle = '#fff';
+                this.ctx.fillText('x' + stacks, this.center.x, barY - 2);
+            }
             this.ctx.restore();
         }   
 
@@ -3291,6 +3705,68 @@ export class Tower extends Sprite {
            
             this.ctx.restore();
         }
+
+        if (this.stunTimer > 0) {
+            const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 65);
+            const x = this.center.x;
+            const y = this.center.y;
+
+            this.ctx.save();
+            this.ctx.globalCompositeOperation = 'lighter';
+            this.ctx.shadowColor = '#59e5ff';
+            this.ctx.shadowBlur = 14;
+            this.ctx.strokeStyle = `rgba(80, 220, 255, ${0.65 + pulse * 0.3})`;
+            this.ctx.lineWidth = 2 + pulse * 2;
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, 17 + pulse * 3, 0, Math.PI * 2);
+            this.ctx.stroke();
+
+            this.ctx.fillStyle = `rgba(210, 250, 255, ${0.8 + pulse * 0.2})`;
+            this.ctx.font = 'bold 16px Arial';
+            this.ctx.textAlign = 'center';
+            this.ctx.textBaseline = 'middle';
+            this.ctx.fillText('ϟ', x, y - 24 - pulse * 2);
+
+            for (let bolt = 0; bolt < 4; bolt++) {
+                const angle = Date.now() / 250 + bolt * (Math.PI / 2);
+                const startRadius = 10;
+                const endRadius = 24 + pulse * 4;
+                this.ctx.strokeStyle = `rgba(190, 245, 255, ${0.65 + pulse * 0.35})`;
+                this.ctx.lineWidth = 1.5 + pulse;
+                this.ctx.beginPath();
+                this.ctx.moveTo(x + Math.cos(angle) * startRadius, y + Math.sin(angle) * startRadius);
+                this.ctx.lineTo(x + Math.cos(angle + 0.18) * (startRadius + 7), y + Math.sin(angle + 0.18) * (startRadius + 7));
+                this.ctx.lineTo(x + Math.cos(angle - 0.12) * (startRadius + 14), y + Math.sin(angle - 0.12) * (startRadius + 14));
+                this.ctx.lineTo(x + Math.cos(angle) * endRadius, y + Math.sin(angle) * endRadius);
+                this.ctx.stroke();
+            }
+            this.ctx.restore();
+        }
+
+        if (this.dischargeRelayMegaActivatedAt !== null) {
+            const elapsed = Date.now() - this.dischargeRelayMegaActivatedAt;
+            const duration = 900;
+            const progress = Math.min(1, elapsed / duration);
+
+            if (progress >= 1) {
+                this.dischargeRelayMegaActivatedAt = null;
+            } else {
+                this.ctx.save();
+                this.ctx.globalAlpha *= 1 - progress;
+                this.ctx.font = 'bold 13px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'middle';
+                this.ctx.lineWidth = 3;
+                this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+                this.ctx.shadowColor = '#78ff9b';
+                this.ctx.shadowBlur = 8;
+                const textY = this.position.y - 8 - progress * 28;
+                this.ctx.strokeText('ACTIVATED', this.center.x, textY);
+                this.ctx.fillStyle = '#aaffbb';
+                this.ctx.fillText('ACTIVATED', this.center.x, textY);
+                this.ctx.restore();
+            }
+        }
     }
 
     drawAbilityField() {
@@ -3366,7 +3842,7 @@ export class Tower extends Sprite {
                 sacredFire: this.ability?.id === 'sacredFire',
 
                 orbit: {
-                    radius: this.pokemon.range,
+                    radius: this.ability?.id === 'blueFlare' ? this.range : this.pokemon.range,
                     angularSpeed: angularSpeed,
                     duration: Infinity,
                     hitCooldown: this.ability?.id === 'sacredFire' ? 500 : 350,
@@ -3385,6 +3861,66 @@ export class Tower extends Sprite {
 
             proj.angle = angle;
             this.projectiles.push(proj);
+        }
+    }
+
+    addBlueFlareOrbital() {
+        if (this.attackType !== 'orbital') return null;
+
+        const orbitals = this.projectiles.filter(projectile =>
+            projectile?.orbit && !projectile.markedForDeletion
+        );
+        const angles = orbitals
+            .map(projectile => ((projectile.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2))
+            .sort((a, b) => a - b);
+
+        let angle = 0;
+        if (angles.length > 0) {
+            let largestGap = -1;
+            for (let i = 0; i < angles.length; i++) {
+                const current = angles[i];
+                const next = i === angles.length - 1 ? angles[0] + Math.PI * 2 : angles[i + 1];
+                const gap = next - current;
+                if (gap > largestGap) {
+                    largestGap = gap;
+                    angle = (current + gap / 2) % (Math.PI * 2);
+                }
+            }
+        }
+
+        const orbitProjectileConfig = {
+            ...this.projectile,
+            power: this.projectile.power ?? this.basePower,
+            sacredFire: this.ability?.id === 'sacredFire',
+            orbit: {
+                radius: this.range,
+                angularSpeed: this.getOrbitalAngularSpeed(),
+                duration: Infinity,
+                hitCooldown: this.ability?.id === 'sacredFire' ? 500 : 350,
+                startAngle: angle
+            }
+        };
+
+        const projectile = new Projectile(
+            this.center.x,
+            this.center.y + (this.isPassenger ? this.passengerYOffset : 0),
+            null,
+            this.ctx,
+            orbitProjectileConfig,
+            this
+        );
+        projectile.angle = angle;
+        this.projectiles.push(projectile);
+        return projectile;
+    }
+
+    updateBlueFlareOrbitalRange() {
+        if (this.ability?.id !== 'blueFlare' || this.attackType !== 'orbital') return;
+
+        for (const projectile of this.projectiles) {
+            if (!projectile?.orbit) continue;
+            projectile.orbitRadius = this.range;
+            projectile.orbit.radius = this.range;
         }
     }
 
@@ -3541,10 +4077,345 @@ export class Tower extends Sprite {
         if (!this.main.mute[0]) playSound(this.projectile.effect, 'effect');
     }
 
+    markMeloettaEnemy(enemy) {
+        if (this.ability?.id !== 'rhythmChange' || !enemy) return;
+
+        this.rhythmChangeAttackCount++;
+
+        if (enemy.hp > 0 && !enemy.dying && this.main.area.enemies.includes(enemy)) {
+            this.rhythmChangeMarkedEnemies.add(enemy);
+        }
+
+        if (this.rhythmChangeAttackCount >= 7 || (this.pokemon?.item?.id === "powerHerb" && this.rhythmChangeAttackCount >= 5)) {
+            this.rhythmChangeAttackCount = 0;
+            this.rhythmChangeAriaReady = true;
+            this.updateTowerSprite(this.pokemon.sprite.imageAria, this.pokemon.sprite.framesAria);
+        }
+    }
+
+    cleanupMeloettaMarks() {
+        if (
+            this.ability?.id !== 'rhythmChange' ||
+            (this.rhythmChangeMarkedEnemies.size === 0 && this.rhythmChangePendingVolleyEnemies.size === 0)
+        ) return;
+
+        const activeEnemies = new Set(this.main.area.enemies || []);
+        for (const enemy of this.rhythmChangeMarkedEnemies) {
+            if (!enemy || enemy.hp <= 0 || enemy.dying || !activeEnemies.has(enemy)) {
+                this.rhythmChangeMarkedEnemies.delete(enemy);
+            }
+        }
+        for (const enemy of this.rhythmChangePendingVolleyEnemies) {
+            if (!enemy || enemy.hp <= 0 || enemy.dying || !activeEnemies.has(enemy)) {
+                this.rhythmChangePendingVolleyEnemies.delete(enemy);
+            }
+        }
+    }
+
+    resetMeloettaRhythmChangeForWave() {
+        if (this.ability?.id !== 'rhythmChange') return;
+
+        const wasInAriaForm = this.rhythmChangeAriaReady;
+        this.rhythmChangeAttackCount = 0;
+        this.rhythmChangeAriaReady = false;
+        this.rhythmChangePendingVolleyEnemies.clear();
+
+        if (wasInAriaForm) {
+            this.updateTowerSprite(this.pokemon.sprite.image, this.pokemon.sprite.frames);
+        }
+    }
+
+    fireMeloettaRhythmVolley() {
+        if (this.ability?.id !== 'rhythmChange' || !this.rhythmChangeAriaReady) return false;
+
+        const markedEnemies = [...this.rhythmChangeMarkedEnemies].filter(enemy =>
+            enemy?.hp > 0 &&
+            !enemy.dying &&
+            this.main.area.enemies.includes(enemy)
+        );
+        if (markedEnemies.length === 0) {
+            this.rhythmChangeAriaReady = false;
+            this.updateTowerSprite(this.pokemon.sprite.image, this.pokemon.sprite.frames);
+            return false;
+        }
+
+        const spawnOffsetY = this.isPassenger ? this.passengerYOffset : 0;
+        const projectileCount = 3;
+        if (!this.main.mute[0]) playSound('meloetta', 'effect');
+        this.rhythmChangePendingVolleyEnemies.clear();
+        markedEnemies.forEach(enemy => this.rhythmChangePendingVolleyEnemies.add(enemy));
+
+        for (const enemy of markedEnemies) {
+            for (let i = 0; i < projectileCount; i++) {
+                setTimeout(() => {
+                    if (
+                        !enemy ||
+                        enemy.hp <= 0 ||
+                        enemy.dying ||
+                        !this.rhythmChangePendingVolleyEnemies.has(enemy) ||
+                        !this.main.area.enemies.includes(enemy)
+                    ) {
+                        if (i === projectileCount - 1) this.rhythmChangePendingVolleyEnemies.delete(enemy);
+                        return;
+                    }
+
+                    const projectile = new Projectile(
+                        this.position.x - 6,
+                        this.position.y + spawnOffsetY - 6,
+                        enemy,
+                        this.ctx,
+                        {
+                            ...this.projectile,
+                            ricochetsLeft: 0,
+                            musicNote: true,
+                            musicNoteColor: '#9b6b43',
+                            rhythmChangeMarkAfterHit: false
+                        },
+                        this
+                    );
+                    this.projectiles.push(projectile);
+                    if (i === projectileCount - 1) this.rhythmChangePendingVolleyEnemies.delete(enemy);
+                }, i * 100);
+            }
+        }
+
+        this.rhythmChangeAriaReady = false;
+        this.updateTowerSprite(this.pokemon.sprite.image, this.pokemon.sprite.frames);
+        return true;
+    }
+
+    getLunarBlessingStatusCount() {
+        let statusCount = 0;
+        const countedStatusTypes = new Set(['stun', 'slow', 'shadowTagSlow', 'burn', 'poison']);
+
+        for (const enemy of this.main.area.enemies || []) {
+            if (!enemy || enemy.hp <= 0 || enemy.dying) continue;
+
+            const activeTypes = new Set();
+            for (const effect of enemy.statusEffects || []) {
+                if (!countedStatusTypes.has(effect?.type)) continue;
+
+                const isActive = effect.duration === undefined || (
+                    effect.duration > 0 &&
+                    (effect.timer ?? 0) < effect.duration * 1000
+                );
+                if (!isActive) continue;
+
+                activeTypes.add(effect.type === 'shadowTagSlow' ? 'slow' : effect.type);
+            }
+
+            statusCount += Math.min(4, activeTypes.size);
+        }
+
+        return statusCount;
+    }
+
+    updateLunarBlessingAura() {
+        const statusCount = this.getLunarBlessingStatusCount();
+        const currentTargets = new Set(this.main.area.towers.filter(tower =>
+            tower !== this &&
+            Math.hypot(tower.center.x - this.center.x, tower.center.y - this.center.y) <= this.range
+        ));
+        const statusCountChanged = statusCount !== this.lunarBlessingStatusCount;
+        const targetsChanged = currentTargets.size !== this.lunarBlessingTargets.size ||
+            [...currentTargets].some(tower => !this.lunarBlessingTargets.has(tower));
+
+        if (statusCountChanged || targetsChanged) {
+            const affectedTowers = new Set([...this.lunarBlessingTargets, ...currentTargets]);
+            for (const tower of affectedTowers) {
+                if (this.main.area.towers.includes(tower)) tower.recalculatePower();
+            }
+        }
+
+        this.lunarBlessingStatusCount = statusCount;
+        this.lunarBlessingTargets = currentTargets;
+    }
+
+    updateDischargeRelay() {
+        if (this.attackCooldown > 0) return;
+
+        const area = this.main?.area;
+        if (!area) return;
+
+        const canvas = this.main?.game?.canvas;
+        const screenWidth = canvas?.width ?? area.width ?? 720;
+        const screenHeight = canvas?.height ?? area.height ?? 624;
+        const canSeeInvisible = this.revealInvisible || this.targetMode === 'invisible';
+        const visibleEnemies = area.enemies.filter(enemy => {
+            if (!enemy || enemy.hp <= 0 || enemy.dying || enemy.invulnerable) return false;
+            if (enemy.invisible && !canSeeInvisible) return false;
+
+            const x = enemy.position?.x ?? enemy.center.x;
+            const y = enemy.position?.y ?? enemy.center.y;
+            const width = enemy.width ?? 0;
+            const height = enemy.height ?? 0;
+
+            return x + width > 0 && x < screenWidth && y + height > 0 && y < screenHeight;
+        });
+
+        if (visibleEnemies.length === 0) return;
+
+        const relayTowers = area.towers.filter(tower =>
+            tower !== this &&
+            tower?.center &&
+            Math.hypot(tower.center.x - this.center.x, tower.center.y - this.center.y) <= this.range
+        );
+
+        if (relayTowers.length === 0) return;
+
+        let attacks = 0;
+        for (const relayTower of relayTowers) {
+            const availableEnemies = visibleEnemies.filter(enemy => enemy.hp > 0);
+            if (availableEnemies.length === 0) break;
+
+            let target = availableEnemies.includes(relayTower.target)
+                ? relayTower.target
+                : null;
+
+            if (!target) {
+                target = availableEnemies.reduce((closest, enemy) => {
+                    if (!closest) return enemy;
+                    const enemyDistance = Math.hypot(
+                        enemy.center.x - relayTower.center.x,
+                        enemy.center.y - relayTower.center.y
+                    );
+                    const closestDistance = Math.hypot(
+                        closest.center.x - relayTower.center.x,
+                        closest.center.y - relayTower.center.y
+                    );
+                    return enemyDistance < closestDistance ? enemy : closest;
+                }, null);
+            }
+
+            if (!target) continue;
+
+            this.dealDirectDamage(target);
+            this.voltSurgeChains.push({
+                points: [
+                    { x: this.center.x, y: this.center.y },
+                    { x: relayTower.center.x, y: relayTower.center.y },
+                    { x: target.center.x, y: target.center.y }
+                ],
+                remaining: 320,
+                duration: 320
+            });
+
+            if (this.ability?.id === 'dischargeRelayMega') {
+                relayTower.dischargeRelayMegaPowerBonus =
+                    (relayTower.dischargeRelayMegaPowerBonus ?? 0) + 10;
+                relayTower.power += 10;
+                relayTower.projectile.power += 10;
+
+                const pokemonScene = this.main.pokemonScene;
+                if (pokemonScene?.isOpen && pokemonScene.pokemon === relayTower.pokemon) {
+                    pokemonScene.update();
+                }
+
+                if (Math.random() < 0.05) {
+                    if (relayTower.pokemon.attackType === 'bombardment') {
+                        relayTower.bombardCooldown = 0;
+                    } else {
+                        relayTower.attackCooldown = 0;
+                    }
+                    relayTower.dischargeRelayMegaAttackReady = true;
+                    relayTower.dischargeRelayMegaActivatedAt = Date.now();
+                }
+            }
+
+            attacks++;
+        }
+
+        if (attacks > 0) {
+            if (!this.main.mute[0]) playSound(this.projectile.effect, 'effect');
+            this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
+        }
+    }
+
     update(enemiesInRange, deltaTime = 1000 / 60, shouldDraw = !this._skipDraw) { // METODO UPDATE
         const simDelta = deltaTime;
+        this.cleanupMeloettaMarks();
         const realDelta = simDelta / this.main.game.speedFactor;
         const frameFactor = simDelta / (1000 / 60);
+
+        if (this.dischargeRelayMegaBonusWave !== this.main.area.waveNumber) {
+            this.dischargeRelayMegaBonusWave = this.main.area.waveNumber;
+            this.dischargeRelayMegaPowerBonus = 0;
+            this.recalculatePower();
+
+            const pokemonScene = this.main.pokemonScene;
+            if (pokemonScene?.isOpen && pokemonScene.pokemon === this.pokemon) {
+                pokemonScene.update();
+            }
+        }
+
+        if (this.dischargeRelayMegaAttackReady) {
+            const isBombardment = this.pokemon.attackType === 'bombardment';
+            const cooldown = isBombardment ? this.bombardCooldown : this.attackCooldown;
+
+            if (cooldown > 0) this.dischargeRelayMegaAttackReady = false;
+            else if (isBombardment) this.bombardCooldown = 0;
+            else this.attackCooldown = 0;
+        }
+
+        enemiesInRange = (enemiesInRange || []).filter(enemy =>
+            enemy?.passive?.id !== 'smokescreen' ||
+            enemy.smokescreenTimer <= 0 ||
+            Math.hypot(enemy.center.x - this.center.x, enemy.center.y - this.center.y) <= 130
+        );
+
+        if (this.stunTimer > 0) {
+            if (this.cutFollowUp) this.cutFollowUp = null;
+            this.stunTimer = Math.max(0, this.stunTimer - simDelta);
+            if (shouldDraw) this.draw();
+
+            for (let i = this.projectiles.length - 1; i >= 0; i--) {
+                const projectile = this.projectiles[i];
+                if (!projectile || projectile.markedForDeletion) {
+                    this.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                if (
+                    this.pokemon.attackType !== 'orbital' &&
+                    !projectile.bonemerang &&
+                    !projectile.bleakwindStorm &&
+                    (!projectile.enemy || projectile.enemy.hp <= 0 || (projectile.enemy.invisible && !(projectile.tower?.revealInvisible || projectile.tower?.targetMode === 'invisible')))
+                ) {
+                    const fallbackSource = projectile.enemy ? projectile.enemy : { center: projectile.position };
+                    const newTarget = projectile.tower ? projectile.tower.findClosestEnemy(fallbackSource, 200) : null;
+                    if (newTarget) projectile.enemy = newTarget;
+                    else {
+                        this.projectiles.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (typeof projectile.update === 'function') projectile.update(deltaTime, shouldDraw);
+                if (projectile.markedForDeletion) this.projectiles.splice(i, 1);
+            }
+
+            return;
+        }
+
+        if (this.cutFollowUp) {
+            if (
+                this.cutFollowUp.waveNumber !== this.main.area.waveNumber ||
+                !this.main.area.waveActive
+            ) {
+                this.cutFollowUp = null;
+            } else {
+                this.cutFollowUp.timer -= simDelta;
+                if (this.cutFollowUp.timer <= 0) {
+                    const followUpTarget = this.cutFollowUp.target;
+                    this.cutFollowUp = null;
+                    this.secretSwordAttack(followUpTarget, true);
+                    if (!this.main.mute[0]) playSound(this.projectile.effect, 'effect');
+                    if (this.attackCooldown <= 0) {
+                        this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
+                    }
+                }
+            }
+        }
 
         if (this.intrepidSwordBuffTimer > 0) {
             this.intrepidSwordBuffTimer = Math.max(0, this.intrepidSwordBuffTimer - simDelta);
@@ -3592,11 +4463,12 @@ export class Tower extends Sprite {
         this.activeTimer -= realDelta;
 
         if (this.statsRecalcTimer <= 0) {
-            this.recalculatePower();
+            if (this.isDoubleTeamClone && this.doubleTeamSource) this.syncDoubleTeamSourceStats();
+            else this.recalculatePower();
             this.statsRecalcTimer = 100;
         }
 
-        if (this.activeTimer <= 0 && this.main.area.waveActive) {
+        if (!this.isDoubleTeamClone && this.activeTimer <= 0 && this.main.area.waveActive) {
             this.pokemon.stadistics.active = (this.pokemon.stadistics.active ?? 0) + 1;
             this.activeTimer += 1550;
         }
@@ -3732,6 +4604,9 @@ export class Tower extends Sprite {
                             effect.hitEnemies.add(enemy);
 
                             this.dealDirectDamage(enemy);
+                            if (effect.abilityId === 'blazeKick') {
+                                this.applyBlazeKickBurn(enemy);
+                            }
                         }
                     }
                 }
@@ -3864,24 +4739,63 @@ export class Tower extends Sprite {
             }
         }
 
+        if (
+            this.ability?.id === 'pyroBall' &&
+            this.pyroBallWaveNumber !== this.main.area.waveNumber
+        ) {
+            this.pyroBallWaveNumber = this.main.area.waveNumber;
+            this.pyroBallSize = 20;
+            this.bombardShells.forEach(shell => {
+                if (shell.isPyroBall) shell.size = this.pyroBallSize;
+            });
+        }
+
         if (this.pokemon.attackType === 'bombardment' && this.bombardZone) {
+            this.updateDragonEnergyBeams(simDelta);
+
             if (this.main.area.waveActive) {
-                this.bombardCooldown -= simDelta;
+                if (this.ability?.id === 'snowscape') {
+                    this.main.area.snowscapeZones = this.main.area.snowscapeZones || [];
+                    let snowscapeZone = this.main.area.snowscapeZones.find(zone => zone.tower === this);
+                    if (!snowscapeZone) {
+                        snowscapeZone = { tower: this, active: false };
+                        this.main.area.snowscapeZones.push(snowscapeZone);
+                    }
+                    snowscapeZone.x = this.bombardZone.x;
+                    snowscapeZone.y = this.bombardZone.y;
+                    snowscapeZone.radius = this.bombardZone.radius;
+                    snowscapeZone.active = true;
+                }
 
-                if (this.bombardCooldown <= 0) {
+                const pyroBallInFlight = this.ability?.id === 'pyroBall' &&
+                    this.bombardShells.some(shell => shell.isPyroBall && !shell.destroyed);
+                if (!pyroBallInFlight) this.bombardCooldown -= simDelta;
+
+                if (this.bombardCooldown <= 0 && !pyroBallInFlight) {
                     this.bombardCooldown = this.speed;
+                    if (this.ability?.id === 'dragonEnergy') {
+                        this.createDragonEnergyBeam();
+                    }
 
-                    let shotCount = (this.ability?.id === 'dragonDarts') ? 2 : 
+                    let shotCount = (this.ability?.id === 'dragonEnergy') ? 0 :
+                                    (this.ability?.id === 'dragonDarts') ? 2 :
                                     (this.ability?.id === 'volcanicKaboom') ? 3 :
                                     (this.ability?.id === 'rockThrow') ? this.main.player.fossilInTeam : 1
 
                     if (this.ability?.id === 'wildboltStorm') shotCount = Math.floor(Math.random()*5) + 3;
+                    if (this.ability?.id === 'snowscape') shotCount = Math.floor(Math.random()*8) + 1;
                     if (this.pokemon?.item?.id == 'zoomLens') shotCount++;
                     if (this.pokemon?.item?.id == 'choiceScarf') shotCount = 1;
+                    if (this.ability?.id === 'dragonEnergy') shotCount = 0;
+
+                    if (this.ability?.id === 'pyroBall') {
+                        shotCount = 1;
+                    }
 
                     if (this.ability?.id === 'wildboltStorm' && this.main.area.weather != 'thunderStorm') shotCount = 0;
 
                     const isLightning = this.ability?.id === 'wildboltStorm';
+                    const isIce = this.ability?.id === 'snowscape';
 
                     for (let i = 0; i < shotCount; i++) {
                         let targetX, targetY;
@@ -3912,6 +4826,7 @@ export class Tower extends Sprite {
                     }
 
                         let from, duration, boltPoints = null;
+                        const isPyroBall = this.ability?.id === 'pyroBall';
 
                         if (isLightning) {
                             from = { x: targetX, y: targetY - 260 };
@@ -3926,9 +4841,23 @@ export class Tower extends Sprite {
                                 const jitter = (s === 0 || s === segments) ? 0 : (Math.random() - 0.5) * 18;
                                 boltPoints.push({ x: baseX + jitter, y: baseY });
                             }
+                        } else if (isIce) {
+                            from = { x: targetX + (Math.random() - 0.5) * 12, y: targetY - 260 };
+                            duration = 500;
                         } else {
                             from = { x: this.center.x, y: this.center.y };
                             duration = 500;
+                        }
+
+                        if (isPyroBall) {
+                            const rawProjectileSpeed = this.projectile.speed ?? 5;
+                            const projectileSpeed = rawProjectileSpeed <= 30
+                                ? rawProjectileSpeed * 60
+                                : rawProjectileSpeed;
+                            const distance = Math.hypot(targetX - from.x, targetY - from.y);
+                            duration = projectileSpeed > 0
+                                ? Math.max(1, distance * 1000 / projectileSpeed)
+                                : 500;
                         }
 
                         this.bombardShells.push({
@@ -3938,6 +4867,11 @@ export class Tower extends Sprite {
                             duration,
                             impacted: false,
                             isLightning,
+                            isIce,
+                            isPyroBall,
+                            returning: false,
+                            hitEnemies: isPyroBall ? new Set() : null,
+                            size: isPyroBall ? this.pyroBallSize : null,
                             boltPoints
                         });
                     }
@@ -3947,6 +4881,86 @@ export class Tower extends Sprite {
             this.bombardShells.forEach(shell => {
                 if (shell.impacted) return;
 
+                if (shell.isPyroBall) {
+                    const previousProgress = shell.progress;
+                    const previousReturning = shell.returning;
+                    const direction = shell.returning ? -1 : 1;
+                    shell.progress = Math.max(0, Math.min(1, shell.progress + direction * simDelta / shell.duration));
+
+                    const segmentStart = {
+                        x: shell.from.x + (shell.to.x - shell.from.x) * previousProgress,
+                        y: shell.from.y + (shell.to.y - shell.from.y) * previousProgress
+                    };
+                    const segmentEnd = {
+                        x: shell.from.x + (shell.to.x - shell.from.x) * shell.progress,
+                        y: shell.from.y + (shell.to.y - shell.from.y) * shell.progress
+                    };
+                    const segmentX = segmentEnd.x - segmentStart.x;
+                    const segmentY = segmentEnd.y - segmentStart.y;
+                    const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+                    const canSeeInvisible = this.revealInvisible || this.targetMode === 'invisible';
+                    const intersections = [];
+
+                    for (const enemy of this.main.area.enemies) {
+                        if (!enemy || enemy.hp <= 0 || enemy.dying || enemy.invulnerable || shell.hitEnemies.has(enemy)) continue;
+                        if (enemy.invisible && !canSeeInvisible) continue;
+
+                        const enemyRadius = Math.max(enemy.width ?? 12, enemy.height ?? 12) / 2;
+                        const hitRadius = enemyRadius + shell.size / 2;
+                        const relativeX = segmentStart.x - enemy.center.x;
+                        const relativeY = segmentStart.y - enemy.center.y;
+                        const a = segmentLengthSquared;
+                        const b = 2 * (relativeX * segmentX + relativeY * segmentY);
+                        const c = relativeX * relativeX + relativeY * relativeY - hitRadius * hitRadius;
+                        let segmentHitProgress = null;
+
+                        if (c <= 0) {
+                            segmentHitProgress = 0;
+                        } else if (a > 0) {
+                            const discriminant = b * b - 4 * a * c;
+                            if (discriminant >= 0) {
+                                const entry = (-b - Math.sqrt(discriminant)) / (2 * a);
+                                if (entry >= 0 && entry <= 1) segmentHitProgress = entry;
+                            }
+                        }
+
+                        if (segmentHitProgress !== null) intersections.push({ enemy, progress: segmentHitProgress });
+                    }
+
+                    intersections.sort((a, b) => a.progress - b.progress);
+                    for (const { enemy } of intersections) {
+                        if (enemy.hp <= 0 || shell.hitEnemies.has(enemy)) continue;
+
+                        shell.hitEnemies.add(enemy);
+                        const hpBeforeHit = enemy.hp;
+                        this.dealDirectDamage(enemy);
+
+                        if (enemy.canBurn) {
+                            if (this.pokemon?.item?.id === 'magmaStone') enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 20 }, this.pokemon);
+                            else if (this.pokemon?.item?.id === 'falmeOrb') enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.0075, duration: 10 }, this.pokemon);
+                            else enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 10 }, this.pokemon);
+                        }
+
+                        if (hpBeforeHit > 0 && enemy.hp <= 0) {
+                            shell.size += 3;
+                            this.pyroBallSize += 3;
+                        }
+
+                        if (!this.main.mute[0]) playSound(this.projectile.effect, 'effect');
+                    }
+
+                    if (!shell.returning && shell.progress >= 1) {
+                        shell.returning = true;
+                    } else if (shell.returning && shell.progress <= 0) {
+                        shell.destroyed = true;
+                        this.bombardCooldown = this.speed;
+                    }
+
+                    if (previousReturning !== shell.returning) shell.hitEnemies.clear();
+
+                    return;
+                }
+
                 shell.progress += simDelta / shell.duration;
 
                 if (shell.progress >= 1) {
@@ -3954,7 +4968,7 @@ export class Tower extends Sprite {
                     shell.impacted = true;
                     shell.impactTime = 0;
 
-                    let splashRadius = this.pokemon.bombardmentSplash / 2;
+                    let splashRadius = this.getBombardmentSplash() / 2;
                     let splashRadiusBonus = 0;
                     if (this.pokemon?.ability?.id == 'diamondStorm') {
                         const carbink = this.main.area.towers.find(t => t.pokemon?.specie?.key === 'carbink');
@@ -3984,7 +4998,7 @@ export class Tower extends Sprite {
                 if (shell.impacted) shell.impactTime += simDelta;
             });
 
-            this.bombardShells = this.bombardShells.filter(shell => !shell.impacted || shell.impactTime < 400);
+            this.bombardShells = this.bombardShells.filter(shell => !shell.destroyed && (!shell.impacted || shell.impactTime < 400));
         }
 
         if (this.pokemon?.item?.id == 'oddKeystone') {
@@ -4033,11 +5047,23 @@ export class Tower extends Sprite {
 
             (this.pokemon?.item?.id === 'blimpKeys') ? this.wanderSpeed = 80 : this.wanderSpeed = 50;
             const followMouse = (this.pokemon?.ability?.id === 'unburden') && (this.pokemon?.item?.id === 'blimpKeys') && !this.anchored;
+            const firstTeamPokemon = this.main?.team?.pokemon?.[0];
+            const catToyControlsWander = this.pokemon?.specie?.key === 'mew' &&
+                this.pokemon?.item?.id === 'catToy' &&
+                firstTeamPokemon && firstTeamPokemon.isDeployed &&
+                firstTeamPokemon !== this.pokemon;
+            const catToyFollowTarget = catToyControlsWander
+                ? this.main.area.towers.find(tower => tower.pokemon === firstTeamPokemon)
+                : null;
 
             if (this.anchored) {
                 
             } else if (followMouse && mouse?.x !== undefined && mouse?.y !== undefined) {
                 this.wanderTarget = { x: mouse.x, y: mouse.y };
+            } else if (catToyControlsWander) {
+                this.wanderTarget = catToyFollowTarget
+                    ? { x: catToyFollowTarget.center.x, y: catToyFollowTarget.center.y }
+                    : { x: this.center.x, y: this.center.y };
             } else {
                 if (!this.wanderTarget) this.pickRandomWanderTarget();
             }
@@ -4054,9 +5080,9 @@ export class Tower extends Sprite {
             const dist = Math.hypot(dx, dy);
 
             if (!isFinite(dist) || Number.isNaN(dist)) {
-                if (!followMouse && !this.anchored) this.pickRandomWanderTarget();
+                if (!followMouse && !this.anchored && !catToyControlsWander) this.pickRandomWanderTarget();
             } else if (dist < 6) {
-                if (!followMouse && !this.anchored) this.pickRandomWanderTarget();
+                if (!followMouse && !this.anchored && !catToyControlsWander) this.pickRandomWanderTarget();
             } else {
                 const step = (this.wanderSpeed || 50) * (simDelta / 1000);
                 const nx = dx / dist;
@@ -4423,7 +5449,17 @@ export class Tower extends Sprite {
         // cds usan simDelta 
         this.attackCooldown -= simDelta * (this.dauntlessShieldBuffTimer > 0 ? 2 : 1);
 
+        if (this.ability?.id === 'thunderCage') {
+            this.updateThunderCage(simDelta);
+            return;
+        }
+
         if (this.pokemon.id == 70 && this.pokemon.adn.id == 70) return;
+
+        if (this.ability?.id === 'lunarBlessing') {
+            this.updateLunarBlessingAura();
+            return;
+        }
 
         if (this.ability && (this.ability.id === 'illuminate' || this.ability.id === 'illuminateBuff')) {
             const auraRange = this.range;
@@ -4742,6 +5778,9 @@ export class Tower extends Sprite {
                         w.hitEnemies.add(enemy);
 
                         this.dealDirectDamage(enemy);
+                        if (this.ability?.id === 'blazeKick') {
+                            this.applyBlazeKickBurn(enemy);
+                        }
 
                         if (this.ability?.id === 'psychoCutMega') {
                             this.psychoCutRangeBonus += 60;
@@ -4783,11 +5822,11 @@ export class Tower extends Sprite {
             }
         }
 
-        if (['drumBeating', 'boomburst', 'liquidVoice', 'originPulse', 'charmedCharm', 'emptyLight', 'laundryGoRound'].includes(this.ability?.id)) {
+        if (['drumBeating', 'boomburst', 'liquidVoice', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight', 'laundryGoRound'].includes(this.ability?.id)) {
             if (validEnemies.length > 0 && this.attackCooldown <= 0) {
                 if (!this.main.mute[3]) {
                    (this.ability.id === 'drumBeating') ? playSound('rillaboom', 'effect') : 
-                   (this.ability.id === 'originPulse') ? playSound('kyogre', 'effect') :
+                   (['originPulse', 'originPulseMega'].includes(this.ability.id)) ? playSound('kyogre', 'effect') :
                    (this.ability.id === 'laundryGoRound') ? playSound('pull', 'effect') :
                    playSound('chimecho', 'effect');
                 }
@@ -4797,7 +5836,7 @@ export class Tower extends Sprite {
                 const waveWidth = 6;
 
                 let boomburstWavesNumber = 
-                    (['boomburst', 'originPulse'].includes(this.ability?.id)) ? 3 :
+                    (['boomburst', 'originPulse', 'originPulseMega'].includes(this.ability?.id)) ? 3 :
                     (['liquidVoice', 'charmedCharm', 'emptyLight'].includes(this.ability?.id)) ? 2 : 1;
 
                 if (this.pokemon?.item?.id === "sootheBell") boomburstWavesNumber += 2;
@@ -4846,11 +5885,14 @@ export class Tower extends Sprite {
                             const ovalCharmMultiplier = (10 - this.main.team.pokemon.length) * 12.5;
                             bbWaveDamage += Math.ceil((bbWaveDamage * ovalCharmMultiplier) / 100);
                         }
+                        if (this.pokemon?.item?.id === 'eviolite') {
+                            bbWaveDamage = Math.ceil(bbWaveDamage * 1.2);
+                        }
                         if (this.pokemon?.item?.id == 'quickClaw') bbWaveDamage = Math.ceil(bbWaveDamage / 2);
                         if (this.pokemon?.item?.id == 'laggingTail') bbWaveDamage += Math.ceil(bbWaveDamage / 2);
 
                         if (this.pokemon?.ability?.id == 'charmedCharm') {
-                            bbWaveDamage += (bbWaveDamage * this.main.area.heartScale * 0.05);
+                            bbWaveDamage += Math.ceil(bbWaveDamage * this.main.area.heartScale * 0.05);
                         }
 
                         // CRITICAL
@@ -4891,10 +5933,11 @@ export class Tower extends Sprite {
                         }
 
 
-                        if ((Math.random() * 100) < critical && this.tower?.pokemon?.item?.id != 'blueBandana') {
+                        if (!this.hasCriticalAuraEnemy() && (Math.random() * 100) < critical && this.pokemon?.item?.id != 'blueBandana') {
                             isCritical = true;
                             let multiplier = (this.ability?.id === 'superCritical') ? 2.0 : 1.5;
                             if (this.criticalDamageAura) multiplier *= 1.5;
+                            multiplier *= this.getChillingNeighCriticalDamageMultiplier();
                             if (this.pokemon?.item?.id == 'clover') multiplier *= 1.3;
      
                             if (this.main?.area?.weather == 'hail') {
@@ -4917,7 +5960,7 @@ export class Tower extends Sprite {
                             this
                         );
 
-                        if (this.ability?.id === 'originPulse' && enemy.canStun && Math.random() < 0.5 && enemy.statusEffects.some(e => e.type === 'slow' && e.duration > 0))  {
+                        if (['originPulse', 'originPulseMega'].includes(this.ability?.id) && enemy.canStun && Math.random() < 0.5 && enemy.statusEffects.some(e => e.type === 'slow' && e.duration > 0))  {
                             if (this.pokemon?.item?.id === 'lightClay') {
                                 enemy.applyStatusEffect({ type: 'stun', duration: 1.1 }, this.pokemon);
                             } else {
@@ -4941,7 +5984,7 @@ export class Tower extends Sprite {
                         }
 
                         if (enemy.canSlow && (
-                            (this.ability?.id === 'originPulse' && Math.random() < 0.5) ||
+                            (['originPulse', 'originPulseMega'].includes(this.ability?.id) && Math.random() < 0.5) ||
                             (this.ability?.id === 'liquidVoice' && Math.random() < 0.25) || 
                             this.ability?.id === 'drumBeating')
 
@@ -5056,6 +6099,7 @@ export class Tower extends Sprite {
                             playSound('dance', 'effect');
                             this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
                             this.relicSongSpin = Math.PI * 2;
+                            enemy.achievementCount++;
                             return;
                         }
                     }
@@ -5100,7 +6144,7 @@ export class Tower extends Sprite {
                     return;
                 }
 
-                if (this.ability?.id === 'precipiceBlades') {
+                if (['precipiceBlades', 'precipiceBladesMega'].includes(this.ability?.id)) {
                     const pos = { x: this.center.x, y: this.center.y };
                     this.main.area.createSpikeZone(pos, this, {
                         radius: this.range,
@@ -5127,7 +6171,7 @@ export class Tower extends Sprite {
                         finalDamage += Math.floor(finalDamage * (ssBonus / 100));
                     }
 
-                    if (this.pokemon?.item?.id == 'sharpBeak' && this.tile.land == 4) {
+                    if (this.pokemon?.item?.id == 'sharpBeak' && (this.tile.land == 4 || this.carriedBy == 'mountainPlatform')) {
                         let dist = Math.sqrt(Math.pow(enemy.position.x - this.position.x, 2) + Math.pow(enemy.position.y - this.position.y, 2));
                         let bonus = Math.min(1.5, Math.sqrt(this.range / dist, 2));
                         finalDamage = Math.floor(finalDamage * bonus);
@@ -5152,6 +6196,24 @@ export class Tower extends Sprite {
                         })
                     }
 
+                    if (this.ability?.id === 'powderSnow') {
+                        const slowEffects = enemy.statusEffects.filter(effect =>
+                            ['slow', 'shadowTagSlow'].includes(effect.type) &&
+                            typeof effect.duration === 'number' &&
+                            effect.duration - ((effect.timer || 0) / 1000) > 0
+                        );
+
+                        if (slowEffects.length > 0) {
+                            finalDamage = Math.ceil(finalDamage * 1.5);
+                            slowEffects.forEach(effect => {
+                                const remainingSeconds = Math.max(0, effect.duration - ((effect.timer || 0) / 1000));
+                                const slowExplosion = remainingSeconds * 0.03 * enemy.hpMax;
+                                finalDamage = Math.ceil(finalDamage + slowExplosion);
+                                effect.duration = 0;
+                            });
+                        }
+                    }
+
                     if (this.ability?.id === 'dreamEater' && enemy.nightmaredBy != null) {
                         finalDamage = Math.ceil(finalDamage * 2);
                     }
@@ -5160,7 +6222,7 @@ export class Tower extends Sprite {
                         finalDamage = Math.ceil(finalDamage * 2);
                     }
 
-                    if (this.tower?.pokemon?.item?.id === 'ancientShield' || (this.tower?.pokemon?.item?.id == 'eviolite')) {
+                    if (this.pokemon?.item?.id === 'ancientShield' || this.pokemon?.item?.id === 'eviolite') {
                         finalDamage = Math.ceil(finalDamage * 1.2);
                     }
 
@@ -5199,10 +6261,11 @@ export class Tower extends Sprite {
                         critical += 30;
                     }
 
-                    if ((Math.random() * 100) < critical && this.tower?.pokemon?.item?.id != 'blueBandana') {
+                    if (!this.hasCriticalAuraEnemy() && (Math.random() * 100) < critical && this.pokemon?.item?.id != 'blueBandana') {
                         isCritical = true;
                         let multiplier = (this.ability?.id === 'superCritical' || this.ability?.id === 'piercingDrill') ? 2.0 : 1.5;
                         if (this.criticalDamageAura) multiplier *= 1.5;
+                        multiplier *= this.getChillingNeighCriticalDamageMultiplier();
                         if (this.pokemon?.item?.id == 'clover') multiplier *= 1.3;
                         if (this.main?.area?.weather == 'hail') {
                             if (this.main.area.iceBodyActivated && this.main.area.iceBody) multiplier *= 1.5;
@@ -5244,6 +6307,7 @@ export class Tower extends Sprite {
                         finalDamage += Math.ceil((finalDamage * ovalCharmMultiplier) / 100);
                     }
 
+                    const hadArmor = enemy.armor > 0;
                     enemy.getDamaged(
                         this.getDauntlessShieldDamage(enemy, finalDamage),
                         'physical',
@@ -5253,6 +6317,23 @@ export class Tower extends Sprite {
                         this.pokemon,
                         this
                     );
+                    if (this.ability?.id === 'nobleRoar') {
+                        if (enemy.canSlow) {
+                            enemy.applyStatusEffect({ type: 'slow', duration: 2, slowPercent: 0.5 }, this.pokemon);
+                        }
+
+                        if (!hadArmor && enemy.hp > 0) {
+                            const pushX = enemy.center.x - this.center.x;
+                            const pushY = enemy.center.y - this.center.y;
+                            const pushDistance = Math.hypot(pushX, pushY);
+
+                            enemy.nobleRoarKnockback = {
+                                remaining: 30,
+                                dirX: pushDistance > 0 ? pushX / pushDistance : 1,
+                                dirY: pushDistance > 0 ? pushY / pushDistance : 0
+                            };
+                        }
+                    }
                     this.registerDauntlessShieldHit();
 
                     if (isCritical && this.pokemon?.item?.id == 'razorClaw' && enemy.canSlow) enemy.applyStatusEffect({ type: 'slow', duration: 0.2, slowPercent: 0.5 })
@@ -5347,6 +6428,10 @@ export class Tower extends Sprite {
             return;
         }
 
+        if (['dischargeRelay', 'dischargeRelayMega'].includes(this.ability?.id)) {
+            this.updateDischargeRelay();
+        }
+
         const featherDanceMax = (this.pokemon?.item?.id == 'boiledEgg') ? 30 : 20;
 
         if (!this.target && this.ability.id == 'featherDance' && this.attackCooldown <= 0 && this.feathers < featherDanceMax) {
@@ -5361,6 +6446,8 @@ export class Tower extends Sprite {
         while (
             this.target && !isOrbitalTower && validEnemies.length > 0 && shotsThisFrame < 50 &&
             this.attackCooldown <= 0 && 
+            !['dischargeRelay', 'dischargeRelayMega'].includes(this.ability?.id) &&
+            !this.cutFollowUp &&
             this.pokemon.attackType !== 'orbital' && 
             this.pokemon.attackType !== 'aura' && 
             this.pokemon.attackType !== 'stream' && 
@@ -5378,20 +6465,24 @@ export class Tower extends Sprite {
                 this.ability && (
                     this.ability.id === 'doubleShot' || 
                     this.ability.id === 'whiteRay' || 
-                    this.ability.id === 'burnDoubleShot' || this.ability.id === 'spicySpray' || 
+                    this.ability.id === 'burnDoubleShot' ||
+                    this.ability.id === 'spicySpray' ||
                     this.ability.id === 'doubleShotSand' || 
                     this.ability.id === 'curseDoubleShot' || 
                     this.ability.id === 'poisonDoubleShot' ||
                     this.ability.id === 'armorBreakDoubleShot' || 
                     this.ability.id ===  'bitterBlade' ||
                     this.pokemon?.item?.id == 'zoomLens' || 
-                    this.pokemon?.item?.id == 'auspiciousArmor'
+                    this.pokemon?.item?.id == 'auspiciousArmor' ||
+                    (this.ability.id === 'oblivionWing' && !this.main.area.playerHealed )
                 ) ? 2 : 1;
 
             if (this.pokemon?.item?.id == 'choiceScarf') maxShots = 1;
             if (this.pokemon?.item?.id == 'zoomLens' && this.pokemon?.ability?.id == 'simple') maxShots = 3;
             if (this.pokemon?.item?.id == 'cherryBlossom') maxShots = 3;
             if (this.ability.id === 'seedFlare') maxShots = Math.min(3, this.main.area.heartScale);
+            if (this.ability?.id === 'rhythmChange') maxShots = 1;
+            if (this.ability?.id === 'aerochorro') maxShots = 1;
 
             const orderedAll = this.getOrderedEnemies(validEnemies);
 
@@ -5418,6 +6509,9 @@ export class Tower extends Sprite {
             }
 
             let ricochets = this.ricochet;
+            if (this.pokemon?.item?.id === 'rootFossil') {
+                ricochets += Math.floor(this.main.player.fossilInTeam / 3);
+            }
             if (this.pokemon?.item?.id == 'stretchySpring') ricochets += 2;
 
             // static stun
@@ -5454,13 +6548,92 @@ export class Tower extends Sprite {
                 break;
             } else {
                 let soundActivated = false;
-                targets.forEach(tgt => {
+                const firedMeloettaVolley = this.ability?.id === 'rhythmChange' &&
+                    this.rhythmChangeAriaReady &&
+                    this.fireMeloettaRhythmVolley();
+
+                if (firedMeloettaVolley) {
+                    soundActivated = true;
+                } else targets.forEach(tgt => {
                     if (!tgt) return;
+                    if (this.ability?.id === 'blazeKick') {
+                        if (tgt !== targets[0]) return;
+                        if (this.blazeKickPhase === 0) {
+                            const dx = tgt.center.x - this.center.x;
+                            const dy = tgt.center.y - this.center.y;
+                            const dist = Math.hypot(dx, dy) || 1;
+
+                            this.psychoCutWaves.push({
+                                originX: this.center.x,
+                                originY: this.center.y,
+                                dirX: dx / dist,
+                                dirY: dy / dist,
+                                dirAngle: Math.atan2(dy, dx),
+                                traveled: 0,
+                                maxDist: Math.max(0, this.range - 28),
+                                speed: 6,
+                                arcRadius: 28,
+                                arcHalfAngle: Math.PI * 0.18,
+                                thickness: 14,
+                                hitEnemies: new Set(),
+                                blazeKickStyle: 'front'
+                            });
+                        } else if (this.blazeKickPhase === 1) {
+                            const dx = tgt.center.x - this.center.x;
+                            const dy = tgt.center.y - this.center.y;
+                            const dist = Math.hypot(dx, dy) || 1;
+
+                            this.psychoCutWaves.push({
+                                originX: this.center.x,
+                                originY: this.center.y,
+                                dirX: dx / dist,
+                                dirY: dy / dist,
+                                dirAngle: Math.atan2(dy, dx),
+                                traveled: 0,
+                                maxDist: Math.max(0, this.range - 45),
+                                speed: 5.5,
+                                arcRadius: 45,
+                                arcHalfAngle: Math.PI * 0.48,
+                                thickness: 16,
+                                hitEnemies: new Set(),
+                                blazeKickStyle: 'sweep'
+                            });
+                        } else {
+                            const dx = tgt.center.x - this.center.x;
+                            const dy = tgt.center.y - this.center.y;
+                            const dist = Math.hypot(dx, dy) || 1;
+
+                            [32, 58, 84].forEach((arcRadius, index) => {
+                                this.psychoCutWaves.push({
+                                    originX: this.center.x,
+                                    originY: this.center.y,
+                                    dirX: dx / dist,
+                                    dirY: dy / dist,
+                                    dirAngle: Math.atan2(dy, dx),
+                                    traveled: index * -8,
+                                    maxDist: Math.max(0, this.range - arcRadius),
+                                    speed: 5.8,
+                                    arcRadius,
+                                    arcHalfAngle: Math.PI * 0.24,
+                                    thickness: 10,
+                                    hitEnemies: new Set(),
+                                    blazeKickStyle: 'triple',
+                                    blazeKickRing: index
+                                });
+                            });
+                        }
+
+                        this.blazeKickPhase = (this.blazeKickPhase + 1) % 3;
+                        this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
+                        if (!this.main.mute[0]) playSound(this.projectile.effect, 'effect');
+                        return;
+                    }
                     if (this.ability?.id === 'shadowClaw') {
                         this.shadowClawAttack(tgt);
                         return;
                     }
-                    if (["secretSword", "ceaselessEdge", "intrepidSword"].includes(this.ability?.id)) {
+                    if (["secretSword", "ceaselessEdge", "intrepidSword", "cut"].includes(this.ability?.id)) {
+                        if (this.ability?.id === 'cut' && tgt !== targets[0]) return;
                         this.secretSwordAttack(tgt);
                         return;
                     }
@@ -5899,7 +7072,30 @@ export class Tower extends Sprite {
                     } else {
                         const spawnOffsetY = this.isPassenger ? this.passengerYOffset : 0;
 
-                        if (['bubbleBeam', 'hyperDrill', 'icicleSpear', 'twineedle', 'twineedleMega'].includes(this.pokemon?.ability?.id)) {
+                        if (this.ability?.id === 'aerochorro') {
+                            const volleyCount = Math.max(3, Math.floor(this.aerochorroProjectileCount || 3));
+                            this.aerochorroProjectileCount = 3;
+
+                            for (let shot = 0; shot < volleyCount; shot++) {
+                                setTimeout(() => {
+                                    const column = (shot % 3) - 1;
+                                    const row = Math.floor(shot / 3);
+                                    const projectile = new Projectile(
+                                        this.position.x - 6 + column * 3,
+                                        this.position.y + spawnOffsetY - 6 + row * 2,
+                                        tgt,
+                                        this.ctx,
+                                        {
+                                            ...this.projectile,
+                                            ricochetsLeft: ricochets
+                                        },
+                                        this
+                                    );
+                                    this.projectiles.push(projectile);
+                                }, shot * 100);
+                            }
+                            return;
+                        } else if (['bubbleBeam', 'hyperDrill', 'icicleSpear', 'twineedle', 'twineedleMega'].includes(this.pokemon?.ability?.id)) {
 
                             let amount = this.pokemon?.ability?.id === 'hyperDrill' ? 3
                                 : this.pokemon?.ability?.id === 'bubbleBeam' ? 8
@@ -5974,6 +7170,15 @@ export class Tower extends Sprite {
                                 }
                             }
 
+                            let chargeChain = false;
+                            if (['charge', 'chargeMega'].includes(this.ability?.id)) {
+                                this.chargeAttackCount++;
+                                if (this.chargeAttackCount >= 5 || (this.pokemon?.item?.id === 'powerHerb' && this.chargeAttackCount >= 3)) {
+                                    this.chargeAttackCount = 0;
+                                    chargeChain = true;
+                                }
+                            }
+
                             const proj = new Projectile(
                                 this.position.x - 6,
                                 this.position.y + spawnOffsetY - 6,
@@ -5982,6 +7187,7 @@ export class Tower extends Sprite {
                                 {
                                     ...this.projectile,
                                     ricochetsLeft: ricochets,
+                                    ...(chargeChain ? { chargeChain: true } : {}),
                                     ...(this.pokemon?.ability?.id === 'spiritShackle' ? { spiritShackle: true } : {}),
                                     ...(this.pokemon?.item?.id === 'revysBook' ? { sprite: _randomRevysSprite() } : {})
                                 },
@@ -5998,6 +7204,8 @@ export class Tower extends Sprite {
                         playSound(`dog${bark}`, 'effect');
                     } else playSound(this.projectile.effect, 'effect');
                 }
+
+                if (this.ability?.id === 'mindBlown') this.applyMindBlownBackfire();
 
                 if (['voltSurge', 'cryogenicCannon'].includes(this.ability.id)) {
                     this.main.area.towers
@@ -6070,38 +7278,7 @@ export class Tower extends Sprite {
                 continue;
             }
             const alpha = Math.max(0, chain.remaining / chain.duration);
-            this.drawVoltSurgeChain(chain.points, alpha);
-        }
-
-        if (this.main.area.linkBeams && this.main.area.linkBeams.length > 0) {
-            if (this.main.area.towers[0] === this) {
-                for (let i = this.main.area.linkBeams.length - 1; i >= 0; i--) {
-                    const lb = this.main.area.linkBeams[i];
-                    if (!lb) { this.main.area.linkBeams.splice(i, 1); continue; }
-
-                    // Si las torres del beam ya no están en area.towers -> eliminar inmediatamente
-                    const areaTowers = lb.fromTower?.main?.area?.towers || [];
-                    if (!areaTowers.includes(lb.fromTower) || !areaTowers.includes(lb.toTower)) {
-                        this.main.area.linkBeams.splice(i, 1);
-                        continue;
-                    }
-
-                    // Si alguna torre ha quedado con tilePosition -1/undefined -> eliminar
-                    const fp = lb.fromTower?.pokemon?.tilePosition;
-                    const tp = lb.toTower?.pokemon?.tilePosition;
-                    if (fp === undefined || tp === undefined || fp === -1 || tp === -1) {
-                        this.main.area.linkBeams.splice(i, 1);
-                        continue;
-                    }
-
-                    lb.update(simDelta);
-                    lb.draw();
-
-                    if (!lb.active) {
-                        this.main.area.linkBeams.splice(i, 1);
-                    }
-                }
-            }
+            this.drawVoltSurgeChain(chain.points, alpha, chain.color);
         }
 
         if (this.fireLashEffect) {
@@ -6256,8 +7433,18 @@ export class Tower extends Sprite {
         return closest;
     }
 
+    hasCriticalAuraEnemy() {
+        return (this.main?.area?.enemies || []).some(enemy =>
+            enemy &&
+            enemy.hp > 0 &&
+            !enemy.dying &&
+            enemy.passive?.id === 'criticalAura'
+        );
+    }
+
     criticalCalculator() {
         let critical = this.critical ?? 0;
+        if (this.hasCriticalAuraEnemy()) return false;
 
         if (this.criticalAura) critical += 20;
         if (this.genesisAura) critical += 5;
@@ -6283,6 +7470,73 @@ export class Tower extends Sprite {
         return false;
     }
 
+    getMindBlownDamageMultiplier(enemy) {
+        const waypoints = enemy?.waypoints;
+        if (
+            !enemy?.center ||
+            !Array.isArray(waypoints) ||
+            waypoints.length < 2 ||
+            waypoints.some(point => !Number.isFinite(point?.x) || !Number.isFinite(point?.y))
+        ) return 1;
+
+        let totalDistance = 0;
+        for (let i = 1; i < waypoints.length; i++) {
+            totalDistance += Math.hypot(
+                waypoints[i].x - waypoints[i - 1].x,
+                waypoints[i].y - waypoints[i - 1].y
+            );
+        }
+        if (totalDistance <= 0) return 1;
+
+        const waypointIndex = Math.max(
+            0,
+            Math.min(waypoints.length - 1, Math.floor(enemy.waypointIndex || 0))
+        );
+        let distanceTraveled = 0;
+
+        for (let i = 1; i < waypointIndex; i++) {
+            distanceTraveled += Math.hypot(
+                waypoints[i].x - waypoints[i - 1].x,
+                waypoints[i].y - waypoints[i - 1].y
+            );
+        }
+
+        if (waypointIndex > 0) {
+            const segmentStart = waypoints[waypointIndex - 1];
+            const segmentEnd = waypoints[waypointIndex];
+            const segmentLength = Math.hypot(
+                segmentEnd.x - segmentStart.x,
+                segmentEnd.y - segmentStart.y
+            );
+            const distanceToWaypoint = Math.hypot(
+                enemy.center.x - segmentEnd.x,
+                enemy.center.y - segmentEnd.y
+            );
+            distanceTraveled += Math.max(0, Math.min(segmentLength, segmentLength - distanceToWaypoint));
+        }
+
+        const progress = Math.max(0, Math.min(1, distanceTraveled / totalDistance));
+        return 1 + progress * 2;
+    }
+
+    applyMindBlownBackfire() {
+        const ultraBeastDefeats = Math.max(0, this.main.area.defeatedEnemiesWaveByUB || 0);
+        const heartLossChance = Math.min(1, ultraBeastDefeats * 0.01);
+        const routeId = this.main.area.map.id;
+
+        if (
+            heartLossChance > 0 &&
+            this.main.player.health[routeId] > 0 &&
+            Math.random() < heartLossChance
+        ) {
+            const previousHealth = this.main.player.health[routeId];
+            this.main.player.getDamaged(1);
+            if (this.main.player.health[routeId] < previousHealth && !this.main.mute[0]) {
+                playSound('hit2', 'effect');
+            }
+        }
+    }
+
     getDauntlessShieldDamage(enemy, damage) {
         return this.ability?.id === 'dauntlessShield' &&
             this.dauntlessShieldBuffTimer > 0 &&
@@ -6299,6 +7553,30 @@ export class Tower extends Sprite {
             this.dauntlessShieldBuffTimer = 10000;
             this.setTowerStats();
             this.recalculatePower();
+        }
+    }
+
+    registerConditionChargeHit(wasBurned, wasStunned) {
+        if (this.ability?.id === 'magmaChamber' && wasBurned) {
+            this.magmaChamberCharge += 5;
+            if (this.magmaChamberCharge >= 100) {
+                this.magmaChamberCharge -= 100;
+                this.magmaChamberStacks++;
+                this.recalculatePower();
+                if (this.main.pokemonScene?.isOpen && this.main.pokemonScene.pokemon === this.pokemon) {
+                    this.main.pokemonScene.update();
+                }
+            }
+        } else if (this.ability?.id === 'dischargeCoil' && wasStunned) {
+            this.dischargeCoilCharge += 5;
+            if (this.dischargeCoilCharge >= 100) {
+                this.dischargeCoilCharge -= 100;
+                this.dischargeCoilStacks++;
+                this.recalculatePower();
+                if (this.main.pokemonScene?.isOpen && this.main.pokemonScene.pokemon === this.pokemon) {
+                    this.main.pokemonScene.update();
+                }
+            }
         }
     }
 
@@ -6357,6 +7635,18 @@ export class Tower extends Sprite {
     dealDirectDamage(enemy, source = 'physical', forcedCritical = null, damageMultiplier = 1, nightmareMultiplier = 2) {
         if (!enemy || enemy.hp <= 0) return;
 
+        const targetWasStunnedForCharge = Boolean(enemy.stunned || enemy.statusEffects?.some(effect =>
+            effect.type === 'stun' && (effect.duration === undefined || effect.duration > 0)
+        ));
+        const targetWasBurnedForCharge = Boolean(enemy.statusEffects?.some(effect =>
+            effect.type === 'burn' && effect.duration !== 0
+        ));
+        const targetWasBurned = this.ability?.id === 'blueFlare' && Boolean(enemy.statusEffects?.some(effect =>
+            effect.type === 'burn' && effect.duration !== 0
+        ));
+        const previousEnemyHp = enemy.hp;
+        const previousEnemyArmor = enemy.armor;
+
         let finalDamage = this.projectile.power;
 
         if (this.ability?.id === 'moongeistBeam' && this.pokemon?.item?.id == 'silphScope') finalDamage += 175;
@@ -6389,6 +7679,7 @@ export class Tower extends Sprite {
         
         // Critical
         let isCritical = (forcedCritical != null) ? forcedCritical : this.criticalCalculator();
+        if (this.hasCriticalAuraEnemy()) isCritical = false;
         
         if (this.ability?.id === 'moongeistBeam') {
             if (
@@ -6416,6 +7707,7 @@ export class Tower extends Sprite {
         if (isCritical) {
             let multiplier = (this.ability?.id === 'superCritical') ? 2.0 : 1.5;
             if (this.criticalDamageAura) multiplier *= 1.5;
+            multiplier *= this.getChillingNeighCriticalDamageMultiplier();
             if (this.pokemon?.item?.id == 'clover') multiplier *= 1.5;
             if (this.main?.area?.weather == 'hail') {
                 if (this.main.area.iceBodyActivated && this.main.area.iceBody) multiplier *= 1.5;
@@ -6579,16 +7871,58 @@ export class Tower extends Sprite {
 
         // aplicar daño con el método del enemigo
         finalDamage = this.getShadowClawDamage(enemy, finalDamage, nightmareMultiplier);
+        const previousHpForCharge = enemy.hp;
+        const previousArmorForCharge = enemy.armor;
         enemy.getDamaged(this.getDauntlessShieldDamage(enemy, finalDamage), source, this.pokemon.ability, isCritical, new Set(), this.pokemon, this);
+        if (enemy.hp < previousHpForCharge || enemy.armor < previousArmorForCharge) {
+            this.registerConditionChargeHit(targetWasBurnedForCharge, targetWasStunnedForCharge);
+        }
         this.registerDauntlessShieldHit();
+
+        if (
+            targetWasBurned &&
+            (enemy.hp < previousEnemyHp || enemy.armor < previousEnemyArmor)
+        ) {
+            this.consumeBlueFlareBurn(enemy);
+        }
 
         if (!this.main.mute[0] && this.pokemon.ability?.id === 'sacredFire') playSound(this.projectile.effect, 'effect');
     }
 
-    drawVoltSurgeChain(points, alpha) {
+    createSmokeScreenCloud(position) {
+        const area = this.main?.area;
+        if (!area || !position) return;
+
+        const smokeRadius = 22;
+        const ringRadius = 28;
+        const cloudPositions = [{ x: position.x, y: position.y }];
+
+        for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            cloudPositions.push({
+                x: position.x + Math.cos(angle) * ringRadius,
+                y: position.y + Math.sin(angle) * ringRadius
+            });
+        }
+
+        for (const cloudPosition of cloudPositions) {
+            area.createSpikeZone(cloudPosition, this, {
+                radius: smokeRadius,
+                duration: 3000,
+                tickRate: 500,
+                dedupDistance: -1,
+                slow: true,
+                slowFactor: 0.8,
+                smoke: true
+            });
+        }
+    }
+
+    drawVoltSurgeChain(points, alpha, color = 'yellow') {
         if (!this.ctx || !points || points.length < 2) return;
         const ctx = this.ctx;
         const now = Date.now();
+        const isBlue = color === 'blue';
 
         ctx.save();
         ctx.globalAlpha *= this.tower?.getEffectOpacity('beams') ?? 1;
@@ -6600,18 +7934,124 @@ export class Tower extends Sprite {
             const to = points[i + 1];
 
             //ctx.shadowBlur = 4;
-            ctx.shadowColor = `rgba(255, 235, 100, ${alpha * 0.6})`;
-            ctx.strokeStyle = `rgba(255, 215, 60, ${alpha * 0.85})`;
+            ctx.shadowColor = isBlue
+                ? `rgba(80, 190, 255, ${alpha * 0.75})`
+                : `rgba(255, 235, 100, ${alpha * 0.6})`;
+            ctx.strokeStyle = isBlue
+                ? `rgba(65, 175, 255, ${alpha * 0.95})`
+                : `rgba(255, 215, 60, ${alpha * 0.85})`;
             ctx.lineWidth = 4;
             this._drawVoltSurgeSegment(ctx, from, to, 6, now + i * 40);
 
             ctx.shadowBlur = 0;
-            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.strokeStyle = isBlue
+                ? `rgba(210, 245, 255, ${alpha})`
+                : `rgba(255, 255, 255, ${alpha})`;
             ctx.lineWidth = 1.5;
             this._drawVoltSurgeSegment(ctx, from, to, 3, now + 60 + i * 40);
         }
 
         ctx.restore();
+    }
+
+    createBoltStrikeCurrent(target, damage, isCritical, targetWasStunned = false) {
+        if (this.ability?.id !== 'boltStrike' || !target?.center) return;
+
+        const from = { x: target.center.x, y: target.center.y };
+        const to = { x: this.center.x, y: this.center.y };
+        this.voltSurgeChains.push({
+            points: [from, to],
+            remaining: 320,
+            duration: 320,
+            color: 'blue'
+        });
+        if (!this.main.mute[3]) playSound('paralyzed', 'effect');
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared === 0) return;
+
+        const canHitInvisible = this.revealInvisible || this.targetMode === 'invisible';
+        for (const enemy of this.main.area.enemies || []) {
+            if (
+                !enemy ||
+                enemy === target ||
+                enemy.hp <= 0 ||
+                enemy.dying ||
+                enemy.invulnerable ||
+                (enemy.invisible && !canHitInvisible)
+            ) continue;
+
+            const relativeX = enemy.center.x - from.x;
+            const relativeY = enemy.center.y - from.y;
+            const projection = (relativeX * dx + relativeY * dy) / lengthSquared;
+            if (projection <= 0 || projection >= 1) continue;
+
+            const closestX = from.x + projection * dx;
+            const closestY = from.y + projection * dy;
+            const enemyRadius = Math.max(enemy.width ?? 12, enemy.height ?? 12) * 0.5;
+            if (Math.hypot(enemy.center.x - closestX, enemy.center.y - closestY) > 8 + enemyRadius) continue;
+
+            enemy.getDamaged(
+                this.getDauntlessShieldDamage(enemy, damage),
+                'physical',
+                this.pokemon?.ability,
+                isCritical,
+                new Set(),
+                this.pokemon,
+                this
+            );
+            this.registerDauntlessShieldHit();
+
+            if (targetWasStunned && enemy.canStun && enemy.hp > 0 && !enemy.dying) {
+                const stunEffect = enemy.statusEffects.find(effect => effect.type === 'stun');
+                if (stunEffect) {
+                    if (stunEffect.duration !== undefined) {
+                        stunEffect.duration = Math.max(stunEffect.duration, stunEffect.timer / 1000 + 1);
+                    }
+                } else {
+                    enemy.applyStatusEffect({ type: 'stun', duration: 1 }, this.pokemon);
+                }
+            }
+        }
+    }
+
+    consumeBlueFlareBurn(enemy) {
+        if (this.ability?.id !== 'blueFlare' || !enemy || this.blueFlareOrbitalBonus >= 20) return;
+
+        enemy.statusEffects = enemy.statusEffects.filter(effect => effect.type !== 'burn');
+        enemy.burnedBy = null;
+        enemy.canBurn = false;
+        enemy.blueFlareBurnImmune = true;
+
+        this.blueFlareOrbitalBonus++;
+        this.blueFlareRangeBonus++;
+        this.orbital++;
+        this.range++;
+        this.updateBlueFlareOrbitalRange();
+        this.addBlueFlareOrbital();
+
+        const pokemonScene = this.main.pokemonScene;
+        if (pokemonScene?.isOpen && pokemonScene.pokemon === this.pokemon) pokemonScene.update();
+    }
+
+    resetBlueFlareBonusesForWave() {
+        if (this.ability?.id !== 'blueFlare') return;
+
+        const hadOrbitalBonus = this.blueFlareOrbitalBonus > 0;
+        const hadRangeBonus = this.blueFlareRangeBonus > 0;
+        if (!hadOrbitalBonus && !hadRangeBonus) return;
+
+        this.blueFlareOrbitalBonus = 0;
+        this.blueFlareRangeBonus = 0;
+        if (hadOrbitalBonus) this.orbital = this.pokemon.orbital ?? 0;
+
+        this.recalculatePower();
+        if (hadOrbitalBonus && this.attackType === 'orbital') this.spawnOrbitales();
+
+        const pokemonScene = this.main.pokemonScene;
+        if (pokemonScene?.isOpen && pokemonScene.pokemon === this.pokemon) pokemonScene.update();
     }
 
     _drawVoltSurgeSegment(ctx, from, to, deviation, seed) {
@@ -7004,6 +8444,281 @@ export class Tower extends Sprite {
         }
     }
 
+    applyBlazeKickBurn(enemy) {
+        if (!enemy?.canBurn) return;
+
+        if (this.pokemon?.item?.id === 'magmaStone') {
+            enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 20 }, this.pokemon);
+        } else if (this.pokemon?.item?.id === 'falmeOrb') {
+            enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.0075, duration: 10 }, this.pokemon);
+        } else {
+            enemy.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 10 }, this.pokemon);
+        }
+    }
+
+    updateThunderCage(deltaTime) {
+        const enemies = this.main.area.enemies || [];
+        const currentEnemies = new Set(enemies);
+
+        for (const enemy of this.thunderCageEnemyPositions.keys()) {
+            if (!currentEnemies.has(enemy)) this.thunderCageEnemyPositions.delete(enemy);
+        }
+
+        for (const explosion of this.thunderCageExplosions) {
+            explosion.elapsed += deltaTime;
+        }
+        this.thunderCageExplosions = this.thunderCageExplosions.filter(
+            explosion => explosion.elapsed < explosion.duration
+        );
+
+        if (this.thunderCageOrigin) {
+            this.thunderCageOrigin.radius = this.range;
+            for (const wall of this.thunderCageWalls) {
+                const nextIndex = (wall.index + 1) % 5;
+                const startAngle = -Math.PI / 2 + (wall.index * Math.PI * 2) / 5;
+                const endAngle = -Math.PI / 2 + (nextIndex * Math.PI * 2) / 5;
+
+                wall.start.x = this.thunderCageOrigin.x + Math.cos(startAngle) * this.thunderCageOrigin.radius;
+                wall.start.y = this.thunderCageOrigin.y + Math.sin(startAngle) * this.thunderCageOrigin.radius;
+                wall.end.x = this.thunderCageOrigin.x + Math.cos(endAngle) * this.thunderCageOrigin.radius;
+                wall.end.y = this.thunderCageOrigin.y + Math.sin(endAngle) * this.thunderCageOrigin.radius;
+            }
+        }
+
+        for (const wall of this.thunderCageWalls) {
+            wall.armTimer = Math.max(0, wall.armTimer - deltaTime);
+            if (!wall.pendingDetonation) continue;
+
+            wall.pendingDetonation.remaining -= deltaTime;
+            if (wall.pendingDetonation.remaining <= 0) {
+                this.detonateThunderCageWall(
+                    wall,
+                    wall.pendingDetonation.enemy,
+                    wall.pendingDetonation.point
+                );
+            }
+        }
+
+        if (this.thunderCageWalls.length < 5 && this.attackCooldown <= 0) {
+            if (!this.thunderCageOrigin) {
+                this.thunderCageOrigin = {
+                    x: this.center.x,
+                    y: this.center.y,
+                    radius: this.range
+                };
+            }
+
+            const existingIndices = new Set(this.thunderCageWalls.map(wall => wall.index));
+            const index = [0, 1, 2, 3, 4].find(wallIndex => !existingIndices.has(wallIndex));
+            const nextIndex = (index + 1) % 5;
+            const startAngle = -Math.PI / 2 + (index * Math.PI * 2) / 5;
+            const endAngle = -Math.PI / 2 + (nextIndex * Math.PI * 2) / 5;
+
+            this.thunderCageWalls.push({
+                index,
+                armTimer: 400,
+                start: {
+                    x: this.thunderCageOrigin.x + Math.cos(startAngle) * this.thunderCageOrigin.radius,
+                    y: this.thunderCageOrigin.y + Math.sin(startAngle) * this.thunderCageOrigin.radius
+                },
+                end: {
+                    x: this.thunderCageOrigin.x + Math.cos(endAngle) * this.thunderCageOrigin.radius,
+                    y: this.thunderCageOrigin.y + Math.sin(endAngle) * this.thunderCageOrigin.radius
+                }
+            });
+            this.attackCooldown = this.speed * (this.snowCloakNear ? 1.5 : 1);
+            if (!this.main.mute[3]) playSound('thunderCage', 'effect');
+        }
+
+        for (const enemy of enemies) {
+            if (!enemy || enemy.hp <= 0 || enemy.dying || enemy.invulnerable) continue;
+
+            const currentPosition = { x: enemy.center.x, y: enemy.center.y };
+            const previousPosition = this.thunderCageEnemyPositions.get(enemy) || currentPosition;
+            const alreadyPending = this.thunderCageWalls.some(
+                wall => wall.pendingDetonation?.enemy === enemy
+            );
+            if (alreadyPending) {
+                this.thunderCageEnemyPositions.set(enemy, currentPosition);
+                continue;
+            }
+
+            for (let index = 0; index < this.thunderCageWalls.length; index++) {
+                const wall = this.thunderCageWalls[index];
+                if (!wall || wall.exploded || wall.pendingDetonation) continue;
+
+                const enemyRadius = Math.max(enemy.width ?? 12, enemy.height ?? 12) / 2;
+                if (!this.movementIntersectsThunderCageWall(previousPosition, currentPosition, wall, enemyRadius + 5)) {
+                    continue;
+                }
+
+                const explosionPoint = this.closestPointOnThunderCageWall(currentPosition, wall);
+                if (wall.armTimer > 0) {
+                    wall.pendingDetonation = {
+                        enemy,
+                        point: explosionPoint,
+                        remaining: wall.armTimer
+                    };
+                } else {
+                    this.detonateThunderCageWall(wall, enemy, explosionPoint);
+                }
+                break;
+            }
+
+            this.thunderCageEnemyPositions.set(enemy, currentPosition);
+        }
+
+        this.thunderCageWalls = this.thunderCageWalls.filter(wall => !wall.exploded);
+        if (this.thunderCageWalls.length === 0) this.thunderCageOrigin = null;
+    }
+
+    detonateThunderCageWall(wall, enemy, point) {
+        wall.exploded = true;
+        this.thunderCageExplosions.push({
+            x: point.x,
+            y: point.y,
+            elapsed: 0,
+            duration: 350
+        });
+
+        const explosionRadius = 40;
+        for (const nearbyEnemy of this.main.area.enemies) {
+            if (!nearbyEnemy || nearbyEnemy.hp <= 0 || nearbyEnemy.dying || nearbyEnemy.invulnerable) continue;
+
+            const nearbyRadius = Math.max(nearbyEnemy.width ?? 12, nearbyEnemy.height ?? 12) / 2;
+            if (Math.hypot(nearbyEnemy.center.x - point.x, nearbyEnemy.center.y - point.y) > explosionRadius + nearbyRadius) continue;
+
+            if (nearbyEnemy.canStun) {
+                nearbyEnemy.applyStatusEffect({ type: 'stun', duration: 1 }, this.pokemon);
+            }
+            if (nearbyEnemy !== enemy) this.dealDirectDamage(nearbyEnemy);
+        }
+
+        this.dealDirectDamage(enemy);
+        if (!this.main.mute[3]) playSound('explosion', 'effect');
+    }
+
+    movementIntersectsThunderCageWall(previous, current, wall, collisionRadius) {
+        const start = wall.start;
+        const end = wall.end;
+        const distanceToSegment = (point, segmentStart, segmentEnd) => {
+            const dx = segmentEnd.x - segmentStart.x;
+            const dy = segmentEnd.y - segmentStart.y;
+            const lengthSquared = dx * dx + dy * dy;
+            const projection = lengthSquared === 0
+                ? 0
+                : Math.max(0, Math.min(1, ((point.x - segmentStart.x) * dx + (point.y - segmentStart.y) * dy) / lengthSquared));
+            return Math.hypot(
+                point.x - (segmentStart.x + projection * dx),
+                point.y - (segmentStart.y + projection * dy)
+            );
+        };
+
+        const denominator =
+            (current.x - previous.x) * (end.y - start.y) -
+            (current.y - previous.y) * (end.x - start.x);
+        if (Math.abs(denominator) > 1e-8) {
+            const t =
+                ((start.x - previous.x) * (end.y - start.y) -
+                    (start.y - previous.y) * (end.x - start.x)) / denominator;
+            const u =
+                ((start.x - previous.x) * (current.y - previous.y) -
+                    (start.y - previous.y) * (current.x - previous.x)) / denominator;
+            if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return true;
+        }
+
+        return Math.min(
+            distanceToSegment(previous, start, end),
+            distanceToSegment(current, start, end),
+            distanceToSegment(start, previous, current),
+            distanceToSegment(end, previous, current)
+        ) <= collisionRadius;
+    }
+
+    closestPointOnThunderCageWall(point, wall) {
+        const dx = wall.end.x - wall.start.x;
+        const dy = wall.end.y - wall.start.y;
+        const lengthSquared = dx * dx + dy * dy;
+        const projection = lengthSquared === 0
+            ? 0
+            : Math.max(0, Math.min(1, ((point.x - wall.start.x) * dx + (point.y - wall.start.y) * dy) / lengthSquared));
+
+        return {
+            x: wall.start.x + projection * dx,
+            y: wall.start.y + projection * dy
+        };
+    }
+
+    drawThunderCage() {
+        const effectOpacity = this.getEffectOpacity('special') ?? 1;
+        const time = Date.now() / 100;
+        this.ctx.save();
+        this.ctx.lineCap = 'round';
+
+        for (const wall of this.thunderCageWalls) {
+            if (wall.exploded) continue;
+
+            const dx = wall.end.x - wall.start.x;
+            const dy = wall.end.y - wall.start.y;
+            const length = Math.hypot(dx, dy) || 1;
+            const normalX = -dy / length;
+            const normalY = dx / length;
+            const points = [];
+            const segments = 10;
+
+            for (let index = 0; index <= segments; index++) {
+                const progress = index / segments;
+                const offset = (index === 0 || index === segments)
+                    ? 0
+                    : Math.sin(time + index * 2.4 + wall.index) * 4;
+                points.push({
+                    x: wall.start.x + dx * progress + normalX * offset,
+                    y: wall.start.y + dy * progress + normalY * offset
+                });
+            }
+
+            this.ctx.globalAlpha = 0.95 * effectOpacity;
+            this.ctx.strokeStyle = 'rgba(65, 175, 255, 0.95)';
+            this.ctx.lineWidth = 3;
+            this.ctx.beginPath();
+            this.ctx.moveTo(points[0].x, points[0].y);
+            for (let index = 1; index < points.length; index++) {
+                this.ctx.lineTo(points[index].x, points[index].y);
+            }
+            this.ctx.stroke();
+
+            this.ctx.strokeStyle = 'rgba(225, 250, 255, 0.95)';
+            this.ctx.lineWidth = 1;
+            this.ctx.beginPath();
+            this.ctx.moveTo(points[0].x, points[0].y);
+            for (let index = 1; index < points.length; index++) {
+                this.ctx.lineTo(points[index].x, points[index].y);
+            }
+            this.ctx.stroke();
+
+        }
+
+        for (const explosion of this.thunderCageExplosions) {
+            const progress = Math.min(1, explosion.elapsed / explosion.duration);
+            const radius = 8 + progress * 32;
+            const alpha = (1 - progress) * effectOpacity;
+
+            this.ctx.globalAlpha = alpha;
+            this.ctx.strokeStyle = 'rgba(140, 225, 255, 0.95)';
+            this.ctx.lineWidth = 4 * (1 - progress) + 1;
+            this.ctx.beginPath();
+            this.ctx.arc(explosion.x, explosion.y, radius, 0, Math.PI * 2);
+            this.ctx.stroke();
+
+            this.ctx.fillStyle = 'rgba(235, 250, 255, 0.9)';
+            this.ctx.beginPath();
+            this.ctx.arc(explosion.x, explosion.y, Math.max(1, 7 * (1 - progress)), 0, Math.PI * 2);
+            this.ctx.fill();
+        }
+
+        this.ctx.restore();
+    }
+
     isPointInDirectionalArea(x, y, angle, radius, halfAngle) {
         const hitRadius = radius + 10;
 
@@ -7076,6 +8791,32 @@ export class Tower extends Sprite {
                 particleMaxSize: 3,
 
                 blendMode: 'lighter'
+            },
+
+            blazeKick: {
+                duration: 520,
+                hitboxDuration: 500,
+
+                halfAngle: Math.PI / 4,
+                radius: this.range,
+
+                particleCount: 24,
+                particleType: 'circle',
+
+                color: {
+                    start: 'rgba(255, 180, 40, 0.85)',
+                    middle: 'rgba(255, 80, 20, 0.68)',
+                    end: 'rgba(190, 35, 10, 0.35)'
+                },
+
+                borderColor: 'rgba(255, 120, 30, 0.95)',
+                borderWidth: 2.5,
+
+                particleColor: 'rgba(255, 210, 80, 0.9)',
+                particleMinSize: 1,
+                particleMaxSize: 3.5,
+
+                blendMode: 'lighter'
             }
         };
 
@@ -7124,7 +8865,7 @@ export class Tower extends Sprite {
         });
     }
 
-    secretSwordAttack(target) {
+    secretSwordAttack(target, isCutFollowUp = false) {
         const baseAngle = Math.atan2(
             target.center.y - this.center.y,
             target.center.x - this.center.x
@@ -7140,15 +8881,26 @@ export class Tower extends Sprite {
             ? baseAngle + sweep / 2
             : baseAngle - sweep / 2;
 
-        this.secretSwordEffects.push({
-            baseAngle,
-            direction: this.secretSwordSide,
-            start: Date.now(),
-            duration: 300,
-            ability: this.ability?.id
-        });
+        if (this.ability?.id === 'cut') {
+            this.secretSwordEffects.push({
+                baseAngle,
+                direction: this.cutSlashDirection,
+                start: Date.now(),
+                duration: 300,
+                ability: 'cut'
+            });
+            this.cutSlashDirection *= -1;
+        } else {
+            this.secretSwordEffects.push({
+                baseAngle,
+                direction: this.secretSwordSide,
+                start: Date.now(),
+                duration: 300,
+                ability: this.ability?.id
+            });
 
-        this.secretSwordSide *= -1;
+            this.secretSwordSide *= -1;
+        }
 
         const dirX = Math.cos(baseAngle);
         const dirY = Math.sin(baseAngle);
@@ -7200,6 +8952,14 @@ export class Tower extends Sprite {
 
         if (this.ability?.id === 'ceaselessEdge' &&  slashCritical === true) {
             this.ceaselessEdgeAttack = true;
+        }
+
+        if (this.ability?.id === 'cut' && !isCutFollowUp) {
+            this.cutFollowUp = {
+                timer: 80,
+                waveNumber: this.main.area.waveNumber,
+                target: { center: { x: target.center.x, y: target.center.y } }
+            };
         }
     }
 
@@ -7379,7 +9139,7 @@ export class Tower extends Sprite {
             return;
         }
 
-        const platformAbilities = ['grassPlatform', 'mount', 'grimNeigh', 'rest', 'icePlatform'];
+        const platformAbilities = ['grassPlatform', 'mount', 'grimNeigh', 'chillingNeigh', 'rest', 'icePlatform'];
         const tiles = this.main.area.placementTiles.filter(tile =>
             (tile.tower === false && [1, 2, 4].includes(tile.land)) ||
             (tile.tower && !tile.passenger && platformAbilities.includes(tile.tower.ability?.id))
@@ -7562,20 +9322,143 @@ export class Tower extends Sprite {
             y = this.center.y + Math.sin(angle) * dist;
         }
 
-        const isRockThrow = this.ability?.id === 'rockThrow';
+        const isRectangularBombardment = ['rockThrow', 'dragonEnergy'].includes(this.ability?.id);
 
         this.bombardZone = {
             x,
             y,
             radius: zoneRadius,
-            ...(isRockThrow ? {
+            ...(isRectangularBombardment ? {
                 width: this.pokemon.bombardmentArea * 5,
                 height: this.pokemon.bombardmentArea
             } : {})
         };
 
         this.bombardShells = [];
-        this.bombardCooldown = 0;
+        this.bombardCooldown = this.speed;
+    }
+
+    createDragonEnergyBeam() {
+        const startX = this.center.x;
+        const startY = this.center.y - 10;
+        const dx = this.bombardZone.x - startX;
+        const dy = this.bombardZone.y - startY;
+        const distanceToZone = Math.hypot(dx, dy);
+        const zoneDepth = this.pokemon.bombardmentArea ?? 0;
+        const zoneHalfLength = zoneDepth * 2.5;
+        const nearEdge = Math.max(0, distanceToZone - zoneHalfLength);
+        const farEdge = distanceToZone + zoneHalfLength;
+        const directionX = distanceToZone > 0 ? dx / distanceToZone : 1;
+        const directionY = distanceToZone > 0 ? dy / distanceToZone : 0;
+        const perpendicularX = -directionY;
+        const perpendicularY = directionX;
+        const zigzagAmplitude = Math.min(15, zoneDepth / 5.5);
+        const zigzagSegments = 12;
+        const points = [{
+            x: startX,
+            y: startY,
+            distance: 0
+        }];
+
+        const pointAt = (distance, offset = 0) => ({
+            x: startX + directionX * distance + perpendicularX * offset,
+            y: startY + directionY * distance + perpendicularY * offset
+        });
+
+        if (nearEdge > 0) points.push(pointAt(nearEdge));
+
+        const zigzagLength = farEdge - nearEdge;
+        for (let i = 1; i <= zigzagSegments; i++) {
+            const progress = i / zigzagSegments;
+            const offset = i === zigzagSegments
+                ? 0
+                : (i % 2 === 0 ? -1 : 1) * zigzagAmplitude;
+            points.push(pointAt(nearEdge + zigzagLength * progress, offset));
+        }
+
+        let totalLength = 0;
+        for (let i = 1; i < points.length; i++) {
+            totalLength += Math.hypot(
+                points[i].x - points[i - 1].x,
+                points[i].y - points[i - 1].y
+            );
+            points[i].distance = totalLength;
+        }
+
+        this.dragonEnergyBeams.push({
+            points,
+            totalLength,
+            halfWidth: Math.max(14, zoneDepth * 0.18),
+            elapsed: 0,
+            travelDuration: 1200,
+            duration: 1400
+        });
+
+        if (!this.main.mute[4]) playSound('beam1', 'effect');
+    }
+
+    updateDragonEnergyBeams(simDelta) {
+        this.dragonEnergyDamageCooldowns.forEach((cooldown, enemy) => {
+            if (enemy.hp <= 0 || cooldown <= simDelta) {
+                this.dragonEnergyDamageCooldowns.delete(enemy);
+            } else {
+                this.dragonEnergyDamageCooldowns.set(enemy, cooldown - simDelta);
+            }
+        });
+
+        this.dragonEnergyBeams.forEach(beam => {
+            beam.elapsed += simDelta;
+            if (beam.elapsed > beam.duration) return;
+
+            const linearProgress = Math.min(beam.elapsed / beam.travelDuration, 1);
+            const travelProgress = linearProgress * linearProgress;
+            const traveledDistance = beam.totalLength * travelProgress;
+
+            this.main.area.enemies.forEach(enemy => {
+                if (
+                    !enemy ||
+                    enemy.hp <= 0 ||
+                    enemy.invulnerable ||
+                    (enemy.invisible && !this.revealInvisible && this.targetMode !== 'invisible') ||
+                    this.dragonEnergyDamageCooldowns.has(enemy)
+                ) return;
+
+                const enemyRadius = Math.max(enemy.width ?? 12, enemy.height ?? 12) / 2;
+                for (let i = 1; i < beam.points.length; i++) {
+                    const start = beam.points[i - 1];
+                    const end = beam.points[i];
+                    if (start.distance > traveledDistance) break;
+
+                    const segmentLength = end.distance - start.distance;
+                    const segmentProgress = segmentLength > 0
+                        ? Math.min(1, (traveledDistance - start.distance) / segmentLength)
+                        : 1;
+                    const currentEndX = start.x + (end.x - start.x) * segmentProgress;
+                    const currentEndY = start.y + (end.y - start.y) * segmentProgress;
+                    const segmentX = currentEndX - start.x;
+                    const segmentY = currentEndY - start.y;
+                    const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+                    const projection = segmentLengthSquared > 0
+                        ? Math.max(0, Math.min(1, (
+                            (enemy.center.x - start.x) * segmentX +
+                            (enemy.center.y - start.y) * segmentY
+                        ) / segmentLengthSquared))
+                        : 0;
+                    const closestX = start.x + segmentX * projection;
+                    const closestY = start.y + segmentY * projection;
+
+                    if (Math.hypot(enemy.center.x - closestX, enemy.center.y - closestY) <= beam.halfWidth + enemyRadius) {
+                        this.dealDirectDamage(enemy);
+                        this.dragonEnergyDamageCooldowns.set(enemy, Math.max(1, this.speed));
+                        break;
+                    }
+                }
+            });
+        });
+
+        this.dragonEnergyBeams = this.dragonEnergyBeams.filter(
+            beam => beam.elapsed < beam.duration
+        );
     }
 
     getEffectOpacity(category) {
@@ -8500,7 +10383,7 @@ export class SpikeZone {
             this.ctx.rotate((now / 6000) % (Math.PI * 2));
         }
 
-        if (this.slow && this.smoke) {
+        if (this.smoke) {
             this._drawSmoke(alpha * effectOpacity, now);
         } else if (this.slow) {
             this._drawWeb(alpha, now);

@@ -4,6 +4,7 @@ import { text } from '../../file/text.js';
 import { playSound } from '../../file/audio.js';
 import { pokemonData } from '../data/pokemonData.js';
 import { itemData } from '../data/itemData.js';
+import { isFossilPokemon, teamHasItem } from '../data/fossilData.js';
 import { Input } from '../../utils/Input.js';
 import { ChangePokemonName } from './ChangePokemonName.js';
 
@@ -399,7 +400,15 @@ export class PokemonScene extends GameScene {
 		if (!this.main?.area?.inChallenge?.lvlCap) this.name.innerHTML = (this.pokemon?.alias != undefined) ? `${this.pokemon?.alias.toUpperCase()} [${this.pokemon.lvl}]` : `${this.pokemon?.name[this.main.lang].toUpperCase()} [${this.pokemon.lvl}]`;
 		else this.name.innerHTML = (this.pokemon.alias != undefined) ? `${this.pokemon?.alias.toUpperCase()} [${Math.min(this.pokemon.lvl, this.main.area.inChallenge.lvlCap)}]` : `${this.pokemon.name[this.main.lang].toUpperCase()} [${Math.min(this.pokemon.lvl, this.main.area.inChallenge.lvlCap)}]`;
 
-		this.data['power'].value.innerHTML = this.formatPanelStat(this.pokemon.power);
+        const deployedTower = this.main?.area?.towers?.find(tower => tower.pokemon === this.pokemon);
+        const dischargeRelayMegaPowerBonus = deployedTower?.dischargeRelayMegaPowerBonus ?? 0;
+        const blueFlareOrbitalBonus = this.pokemon?.ability?.id === 'blueFlare'
+            ? deployedTower?.blueFlareOrbitalBonus ?? 0
+            : 0;
+        this.data['power'].value.innerHTML = `${this.formatPanelStat(this.pokemon.power)}${dischargeRelayMegaPowerBonus > 0
+            ? ` <span style="color: var(--green)" title="Discharge Relay Mega"> (+${this.formatPanelStat(dischargeRelayMegaPowerBonus)})</span>`
+            : ''}`;
+
 		this.data['speed'].label.innerText = this.pokemon.attackType === 'orbital' ? text.pokemon.orbitalSpeed[this.main.lang] : text.pokemon.speed[this.main.lang];
 		this.data['speed'].value.innerHTML = this.formatSpeedValue(this.pokemon);
 		this.data['critical'].value.innerHTML = `${this.pokemon.critical.toFixed(1)}%`;
@@ -431,7 +440,7 @@ export class PokemonScene extends GameScene {
 		} else if (
 			this.pokemon?.orbital  && this.pokemon?.ability?.id != 'sacredFire'
 		) {
-			this.abilityDescription.innerHTML += `${this.pokemon.orbital} ${text.pokemon.orbitals[this.main.lang]}`;
+            this.abilityDescription.innerHTML += `${this.pokemon.orbital + blueFlareOrbitalBonus} ${text.pokemon.orbitals[this.main.lang]}`;
 		} else if (this.pokemon?.adn?.id == 19 || this.pokemon?.adn?.id == 57) {
 			this.abilityDescription.innerHTML += `${text.pokemon.notStack[this.main.lang]}`;
 		}
@@ -664,7 +673,7 @@ export class PokemonScene extends GameScene {
 		range.detach();
 
 		if (this.pokemon.isDeployed && [
-			'silphScope', 'airBalloon', 'heavyDutyBoots', 'dampMulch', 'assaultVest', 'twistedSpoon', 'subwoofer', 'ejectButton', 'mitsuesCocktail', 'blimpKeys', 'pokeSkates'
+            'silphScope', 'airBalloon', 'heavyDutyBoots', 'dampMulch', 'assaultVest', 'twistedSpoon', 'subwoofer', 'ejectButton', 'mitsuesCocktail', 'blimpKeys', 'pokeSkates', 'escapeRope'
 		].includes(this.pokemon?.item?.id)) {
 			this.itemIcon.style.pointerEvents = 'none';
 			this.itemIcon.style.outline = "0px";
@@ -1007,6 +1016,28 @@ export class PokemonScene extends GameScene {
 	    const baseSpeed = this.pokemon.speed;
 	    const baseCritical = this.pokemon.critical;
 	    const baseRange = this.pokemon.range;
+        const blueFlareRangeBonus = this.pokemon?.ability?.id === 'blueFlare'
+            ? this.main.area.towers.find(tower => tower.pokemon === this.pokemon)?.blueFlareRangeBonus ?? 0
+            : 0;
+        const pokemonIsInTeam = this.main.team.pokemon.includes(this.pokemon);
+        if (pokemonIsInTeam && this.pokemon.ability?.id === 'illusion') {
+            const challengeLevelCap = this.main.area?.inChallenge?.lvlCap;
+            const missingLevels = this.main.team.pokemon.reduce((total, pokemon) => {
+                const level = typeof challengeLevelCap === 'number'
+                    ? challengeLevelCap
+                    : Number(pokemon?.lvl) || 0;
+                return total + Math.max(0, 100 - level);
+            }, 0);
+            mulPower *= 1 + missingLevels * 0.003;
+        }
+        const hasPlumeFossil = pokemonIsInTeam && teamHasItem(this.main.team.pokemon, 'plumeFossil');
+        if (
+            hasPlumeFossil &&
+            this.main.player.health[this.main.area.routeNumber] <= 7 &&
+            isFossilPokemon(this.pokemon)
+        ) {
+            mulPower *= 1.05;
+        }
 
 	    if (this.pokemon.id == 65 || this.pokemon?.adn?.id == 65) {
 	        flatSpeed -= this.main.player.fossilInTeam * 500;
@@ -1029,7 +1060,7 @@ export class PokemonScene extends GameScene {
 	            	(tower.pokemon.ability.id === 'toughClawsNight' || tower.pokemon.ability.id === 'toughClaws')
 	            ) ||
 	            (tower.tile && 
-	            	((tower.tile.land === 4 || tower.tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit' || ((tower.tile.land == 3 || tower?.carriedBy == 'icePlatform') && tower.pokemon?.item?.id == 'subwoofer')) && 
+                    ((tower.tile.land === 4 || tower.tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit' || tower?.carriedBy == 'mountainPlatform' || ((tower.tile.land == 3 || tower?.carriedBy == 'icePlatform') && tower.pokemon?.item?.id == 'subwoofer')) &&
 	            (tower.pokemon.ability.id === 'toughClawsDay')))
 	        ) flatCritical = 100 - baseCritical;
 	    }
@@ -1127,6 +1158,11 @@ export class PokemonScene extends GameScene {
 	            mulSpeed *= 1 - 0.2;
 	            break;
 
+            case 'speedMint':
+                mulSpeed *= 1 - 0.3;
+                mulRange *= 1 - 0.2;
+                break;
+
 	        case 'dampRock':
 	        case 'smoothRock':
 	        case 'icyRock':
@@ -1199,6 +1235,10 @@ export class PokemonScene extends GameScene {
 
 	        case 'clawFossil':
 	            flatPower += Math.ceil(basePower * 0.1 * this.main.player.fossilInTeam);
+                break;
+
+            case 'coverFossil':
+                flatPower += 80 * this.main.player.fossilInTeam;
 	            break;
 
 	        case 'loadedDice':
@@ -1350,6 +1390,10 @@ export class PokemonScene extends GameScene {
     			mulPower *= 1 + bonusPercent;
 				break;
 
+            case 'attackMint':
+                mulPower *= 1 + 0.4;
+                break;
+
 			case 'ovalCharm': 
 				let ovalCharmBonus = ((10 - this.main.team.pokemon.length) * 0.125);
     			mulPower *= 1 + ovalCharmBonus;
@@ -1398,6 +1442,9 @@ export class PokemonScene extends GameScene {
 	    if (this.pokemon.ability?.id == 'grimNeigh') {
             flatPower += (this.main.area.defeatedEnemiesWave * 3);
             flatCritical += this.main.area.defeatedEnemiesWave;
+        }
+        if (this.pokemon.ability?.id == 'chillingNeigh') {
+            flatRange += this.main.area.defeatedEnemiesWave;
         }
 
 	    if (this.main.area.roomService > 0 && this.main.area.roomServiceActive) flatPower += this.main.area.roomService;
@@ -1501,6 +1548,11 @@ export class PokemonScene extends GameScene {
 	        mulSpeed *= 1 - (this.main.area.defeatedEnemiesWave * 0.003);
 	    }
 
+        if (this.pokemon.ability.id === 'cut') {
+            const ultraBeastDefeats = this.main.area.defeatedEnemiesWaveByUB || 0;
+            mulSpeed *= Math.pow(0.99, ultraBeastDefeats);
+        }
+
 	    if (this.pokemon.ability.id === 'charmedCharm') {
 	        mulPower *= 1 + (this.main.area.heartScale * 0.05);
 	    }
@@ -1543,6 +1595,9 @@ export class PokemonScene extends GameScene {
 		            flatPower += (this.main.area.defeatedEnemiesWave * 3);
 		            flatCritical += this.main.area.defeatedEnemiesWave;
 		        }
+                if (tower.carriedBy === 'chillingNeigh') {
+                flatRange += this.main.area.defeatedEnemiesWave;
+            }
 
 	        	if (this.pokemon?.specie?.key === 'heatmor') {
 		            const durant = this.main.area.towers.find(t => t.pokemon?.specie?.key === 'durant');
@@ -1751,7 +1806,7 @@ export class PokemonScene extends GameScene {
 
 	            if (
 	            	tile && 
-	            	(tile.land === 4 || tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit' || ((tower.tile.land == 3 || tower?.carriedBy == 'icePlatform') && tower.pokemon?.item?.id == 'subwoofer')) && 
+                    (tile.land === 4 || tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit' || tower?.carriedBy == 'mountainPlatform' || ((tower.tile.land == 3 || tower?.carriedBy == 'icePlatform') && tower.pokemon?.item?.id == 'subwoofer')) &&
 	            	(towerAbility === 'toughClawsDay' || towerAbility === 'toughClaws')
 	            ) {
 	                mulPower *= 1.5;
@@ -1759,14 +1814,14 @@ export class PokemonScene extends GameScene {
 
 	            if (
 	            	tile && 
-	            	(tile.land === 4 || tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit') && 
+                    (tile.land === 4 || tile.land == 1 && tower.pokemon?.item?.id == 'hikingKit' || tower?.carriedBy == 'mountainPlatform') &&
 	            	(towerAbility === 'vigilant' || towerAbility === 'vigilantFrisk' || towerAbility === 'castform')
 	            ) {
 	                mulRange *= 2;
 	            }
 
 	            if (
-	            	tile && tile.land === 4 && towerAbility === 'noGuard'
+                    tile && (tile.land === 4 || tower?.carriedBy == 'mountainPlatform')&& towerAbility === 'noGuard'
 	            ) {
 	                flatRange += 9999;
 	            }
@@ -1784,6 +1839,10 @@ export class PokemonScene extends GameScene {
 	            if (tower.powerAura) {
 	                mulPower *= tower.powerAura;
 	                if ((this.pokemon.id == 75 || this.pokemon?.adn?.id == 75) && this.pokemon.lvl > 24 && !cherryFormBonus) mulSpeed *= 1 - 0.25;
+                }
+
+                if (tower.lunarBlessingAura) {
+                    mulPower *= tower.lunarBlessingAura;
 	            }
 
 	            if (tower.wacanAura) {
@@ -1804,7 +1863,7 @@ export class PokemonScene extends GameScene {
 	                flatRange += tower.illuminateAura;
 	            }
 
-	            if (tower?.carriedBy == 'grassPlatform' || tower?.carriedBy == 'icePlatform') {
+                if (tower?.carriedBy == 'grassPlatform' || tower?.carriedBy == 'icePlatform' || tower?.carriedBy == 'mountainPlatform') {
 	                mulSpeed *= 1 - 0.15;
 	            }
 
@@ -1820,6 +1879,12 @@ export class PokemonScene extends GameScene {
 	            if (tower.dauntlessShieldBuffTimer > 0) {
 	                mulSpeed *= 0.5;
 	                mulPower *= 2;
+                }
+
+                if (this.pokemon.ability.id === 'geocontrol') {
+                    const nearbyAllies = tower.geocontrolNearbyAllyCount ?? 0;
+                    const nearbyEnemies = tower.geocontrolNearbyEnemyCount ?? 0;
+                    mulPower *= 1 + nearbyAllies * 0.03 + nearbyEnemies * 0.02;
 	            }
 	        }
 	    }
@@ -1839,10 +1904,13 @@ export class PokemonScene extends GameScene {
             powerInalterable = Math.ceil(powerInalterable*0.33);
         }
 
-	    const powerAfterFlats = (basePower + flatPower) * mulPower;
+        const statusChargeBonus = this.main.area.towers
+            .find(tower => tower.pokemon === this.pokemon)
+            ?.getStatusChargeBonus?.() ?? { power: 0, range: 0 };
+        const powerAfterFlats = (basePower + flatPower) * mulPower + statusChargeBonus.power;
 	    const speedAfterFlats = (baseSpeed + flatSpeed) * mulSpeed;
 	    const criticalAfterFlats = (baseCritical + flatCritical) * mulCritical;
-	    const rangeAfterFlats = (baseRange + flatRange) * mulRange;
+        const rangeAfterFlats = (baseRange + flatRange) * mulRange + blueFlareRangeBonus + statusChargeBonus.range;
 
 	    const powerGains = Math.round(powerAfterFlats - basePower) + powerInalterable;
 	    const speedGains = Math.round(speedAfterFlats - baseSpeed);

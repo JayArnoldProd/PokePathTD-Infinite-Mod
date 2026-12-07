@@ -3067,6 +3067,84 @@ export const text = {
 				`Eksploduje na obszarze, zadając pobliskim wrogom połowę obrażeń.` // polaco
 		    ],
 		},
+        mist: {
+            title: [
+                `Mist`, // English
+                `Neblina`, // Spanish
+                `Brume`, // French
+                `Neblina`, // Portuguese
+                `Foschia`, // Italian
+                `Nebel`, // German
+                `霧`, // Japanese
+                `안개`, // Korean
+                `雾`, // Chinese
+                `Mgła` // Polish
+            ],
+            text: [
+                `Reduces its speed by 10% and receives additional effects from Luster Purge. This effect does not count as a slow.`, // English
+                `Reduce su velocidad un 10% y recibe efectos adicionales de Resplandor. Este efecto no cuenta como una ralentización.`, // Spanish
+                `Réduit sa vitesse de 10 % et subit des effets supplémentaires de Lumi-Éclat. Cet effet ne compte pas comme un ralentissement.`, // French
+                `Reduz sua velocidade em 10% e recebe efeitos adicionais de Purga de Esplendor. Esse efeito não conta como lentidão.`, // Portuguese
+                `Riduce la sua velocità del 10% e subisce effetti aggiuntivi da Abbagliante. Questo effetto non conta come rallentamento.`, // Italian
+                `Verringert seine Geschwindigkeit um 10 % und erhält zusätzliche Effekte durch Scheinwerfer. Dieser Effekt zählt nicht als Verlangsamung.`, // German
+                `移動速度が10%低下し、ラスターパージによる追加効果を受ける。この効果は減速に該当しない。`, // Japanese
+                `이동 속도가 10% 감소하고 라스트버지의 추가 효과를 받습니다. 이 효과는 둔화로 취급되지 않습니다.`, // Korean
+                `速度降低10%，并受到洁净光芒的额外效果。此效果不计为减速。`, // Chinese
+                `Zmniejsza swoją szybkość o 10% i otrzymuje dodatkowe efekty od Czystki. Ten efekt nie jest liczony jako spowolnienie.` // Polish
+            ],
+        },
+        lust: {
+            title: [
+                `Lustrous`, // English
+                `Lustroso`, // Spanish
+                `Lustré`, // French
+                `Brilhante`, // Portuguese
+                `Lucente`, // Italian
+                `Glänzend`, // German
+                `光沢のある`, // Japanese
+                `윤기 나는`, // Korean
+                `有光泽的`, // Chinese
+                `Lśniący` // Polish
+            ],
+            text: [
+                `Doubles Mist's slow and reduces the damage received from Luster Purge.`, // English
+                `Duplica la ralentización de Neblina y reduce el daño recibido de Resplandor.`, // Spanish
+                `Double le ralentissement de Brume et réduit les dégâts subis par Lumi-Éclat.`, // French
+                `Duplica a lentidão de Neblina e reduz o dano recebido de Purga de Esplendor.`, // Portuguese
+                `Raddoppia il rallentamento di Foschia e riduce i danni subiti da Abbagliante.`, // Italian
+                `Verdoppelt die Verlangsamung durch Nebel und verringert den erlittenen Schaden durch Scheinwerfer.`, // German
+                `霧による減速効果を2倍にし、ラスターパージから受けるダメージを減少させる。`, // Japanese
+                `안개의 둔화 효과를 두 배로 만들고 라스트버지로부터 받는 피해를 감소시킵니다.`, // Korean
+                `使雾气造成的减速效果翻倍，并减少受到的洁净光芒伤害。`, // Chinese
+                `Podwaja spowolnienie wywoływane przez Mgłę i zmniejsza obrażenia otrzymywane od Czystki.` // Polish
+            ]
+        },
+        octave: {
+            title: [
+                `Octave`, // English
+                `Octava`, // Spanish
+                `Octave`, // French
+                `Oitava`, // Portuguese
+                `Ottava`, // Italian
+                `Oktave`, // German
+                `オクターブ`, // Japanese
+                `옥타브`, // Korean
+                `八度`, // Chinese
+                `Oktawa` // Polish
+            ],
+            text: [
+                `Increases damage received by Meloetta, Primarina, Chatot, Rillaboom, and Chimecho by 10%.`, // English
+                `Aumenta un 10% el daño recibido por Meloetta, Primarina, Chatot, Rillaboom y Chimecho.`, // Spanish
+                `Augmente de 10 % les dégâts subis par Meloetta, Oratoria, Pijako, Gorythmic et Éoko.`, // French
+                `Aumenta em 10% o dano recebido por Meloetta, Primarina, Chatot, Rillaboom e Chimecho.`, // Portuguese
+                `Aumenta del 10% i danni subiti da Meloetta, Primarina, Chatot, Rillaboom e Chimecho.`, // Italian
+                `Erhöht den erlittenen Schaden von Meloetta, Primarene, Plaudagei, Gortrom und Palimpalim um 10 %.`, // German
+                `メロエッタ、アシレーヌ、ペラップ、ゴリランダー、チリーンが受けるダメージが10%増加する。`, // Japanese
+                `메로엣타, 누리레느, 페라페, 고릴타, 치렁이 받는 피해가 10% 증가합니다.`, // Korean
+                `美洛耶塔、西狮海壬、聒噪鸟、轰擂金刚猩和风铃铃受到的伤害增加10%。`, // Chinese
+                `Zwiększa obrażenia otrzymywane przez Meloettę, Primarinę, Chatota, Rillabooma i Chimecho o 10%.` // Polish
+            ]
+        },
 		ragingBlossom: {
 			title: [
 				`Raging Blossom`, // inglés
@@ -3420,7 +3498,7 @@ export const text = {
 				`秘密宝可梦`, // chino
 				`Sekretny Pokémon` // polaco
 			],
-			text: ['pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg'],
+            text: ['PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1', 'PARADOX_F1'],
 		},
 		sandyShocks: {
 			title: [
@@ -3435,7 +3513,7 @@ export const text = {
 				`秘密宝可梦`, // chino
 				`Sekretny Pokémon` // polaco
 			],
-			text: ['pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg'],
+            text: ['PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1', 'PARADOX_P1'],
 		},
 		ironBundle: {
 			title: [
@@ -3450,7 +3528,7 @@ export const text = {
 				`秘密宝可梦`, // chino
 				`Sekretny Pokémon` // polaco
 			],
-			text: ['pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg'],
+            text: ['PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2', 'PARADOX_F2'],
 		},
 		flutterMane: {
 			title: [
@@ -3465,7 +3543,7 @@ export const text = {
 				`秘密宝可梦`, // chino
 				`Sekretny Pokémon` // polaco
 			],
-			text: ['pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg', 'pokepath.gg'],
+            text: ['PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2', 'PARADOX_P2'],
 		},
 		bronzor: {
 			title: [
@@ -3909,6 +3987,32 @@ export const text = {
 				`HALLOWEEN_2026`, // polaco
 			]
 		},
+        glastrier: {
+            title: [
+                `Secret Pokémon`, // inglés
+                `Pokémon secreto`, // español
+                `Pokémon secret`, // francés
+                `Pokémon secreto`, // portugués
+                `Pokémon segreto`, // italiano
+                `Geheimes Pokémon`, // alemán
+                `ひみつのポケモン`, // japonés
+                `비밀 포켓몬`, // coreano
+                `秘密宝可梦`, // chino
+                `Sekretny Pokémon` // polaco
+            ],
+            text: [
+                `CHRISTMAS_2026`, // inglés
+                `CHRISTMAS_2026`, // español
+                `CHRISTMAS_2026`, // francés
+                `CHRISTMAS_2026`, // portugués
+                `CHRISTMAS_2026`, // italiano
+                `CHRISTMAS_2026`, // alemán
+                `CHRISTMAS_2026`, // japonés
+                `CHRISTMAS_2026`, // coreano
+                `CHRISTMAS_2026`, // chino
+                `CHRISTMAS_2026`, // polaco
+            ]
+        },
 		minior: {
 			title: [
 				`Secret Pokémon`, // inglés
@@ -3975,16 +4079,16 @@ export const text = {
 				`Sekretny Pokémon` // polaco
 			],
 			text: [
-				`pokepath.gg`, // inglés
-				`pokepath.gg`, // español
-				`pokepath.gg`, // francés
-				`pokepath.gg`, // portugués
-				`pokepath.gg`, // italiano
-				`pokepath.gg`, // alemán
-				`pokepath.gg`, // japonés
-				`pokepath.gg`, // coreano
-				`pokepath.gg`, // chino
-				`pokepath.gg`, // polaco
+                `NOT_FOUND`, // inglés
+                `NOT_FOUND`, // español
+                `NOT_FOUND`, // francés
+                `NOT_FOUND`, // portugués
+                `NOT_FOUND`, // italiano
+                `NOT_FOUND`, // alemán
+                `NOT_FOUND`, // japonés
+                `NOT_FOUND`, // coreano
+                `NOT_FOUND`, // chino
+                `NOT_FOUND`, // polaco
 			]
 		},
 	}

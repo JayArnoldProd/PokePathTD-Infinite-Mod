@@ -1361,7 +1361,7 @@ export class UI {
 		const abilityId = pokemon?.ability?.id;
 		if (['icyWind', 'dazzlingGleam'].includes(abilityId)) return 'C';
 		if (['secretSword', 'intrepidSword'].includes(abilityId) || pokemon?.specie?.key === 'samurottHisui') return 'S';
-		if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'charmedCharm', 'emptyLight'].includes(abilityId)) return 'W';
+        if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight'].includes(abilityId)) return 'W';
 		if (pokemon?.attackType === 'area') return 'A';
 		if (pokemon?.attackType === 'aura') return '~';
 		if (pokemon?.attackType === 'bombardment') return 'B';
@@ -1385,7 +1385,7 @@ export class UI {
 			specialShape = ['Cone', 'Cono', 'Cône', 'Cone', 'Cono', 'Kegel', '円錐', '원뿔', '锥形', 'Stożek'];
 		} else if (['secretSword', 'intrepidSword'].includes(abilityId) || pokemon?.specie?.key === 'samurottHisui') {
 			specialShape = ['Sweep', 'Barrido', 'Balayage', 'Varredura', 'Spazzata', 'Schwertstreich', '斬撃', '휘두르기', '横扫', 'Cięcie'];
-		} else if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'charmedCharm', 'emptyLight'].includes(abilityId)) {
+        } else if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight'].includes(abilityId)) {
 			specialShape = ['Waves', 'Ondas', 'Vagues', 'Ondas', 'Onde', 'Wellen', '波', '파동', '波', 'Fale'];
 		}
 
@@ -1650,7 +1650,7 @@ export class UI {
 
 			this.pokemon[i].stars.style.display = 'none';
 			this.pokemon[i].attackStyle.style.display = 'none';
-			this.pokemon[i].attackStyle.classList.remove('is-circle', 'is-donut', 'is-cross', 'is-x-shape', 'is-v-shape', 'is-star','is-line');
+            this.pokemon[i].attackStyle.classList.remove('is-circle', 'is-donut', 'is-cross', 'is-x-shape', 'is-v-shape', 'is-star','is-line', 'is-bombardment');
 			this.pokemon[i].attackStyle.innerText = '';
 			this.pokemon[i].fieldStatus.style.display = 'none';
 			this.pokemon[i].fieldStatus.classList.remove('is-deployed', 'is-undeployed');
@@ -1710,9 +1710,10 @@ export class UI {
 			this.pokemon[i].attackStyle.style.display = (this.main.indicatorShape) ? 'revert-layer' : 'none';
 			this.pokemon[i].attackStyle.innerText = this.getAttackStyleSymbol(pokemon);
 			const abilityId = pokemon.ability?.id;
+            this.pokemon[i].attackStyle.classList.toggle('is-bombardment', pokemon.attackType === 'bombardment');
 			this.pokemon[i].attackStyle.classList.toggle('is-cone', ['icyWind', 'dazzlingGleam'].includes(abilityId));
 			this.pokemon[i].attackStyle.classList.toggle('is-sweep', ['secretSword', 'intrepidSword'].includes(abilityId) || pokemon.specie?.key === 'samurottHisui');
-			this.pokemon[i].attackStyle.classList.toggle('is-waves', ['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'charmedCharm', 'emptyLight'].includes(abilityId));
+            this.pokemon[i].attackStyle.classList.toggle('is-waves', ['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight'].includes(abilityId));
 			this.pokemon[i].attackStyle.classList.toggle('is-stream', pokemon.attackType === 'stream');
 			if (pokemon.rangeType === 'circle' && pokemon.attackType !== 'stream') {
 				switch(pokemon.attackType) {
@@ -1785,7 +1786,7 @@ export class UI {
 				if (
 					['silphScope', 'airBalloon', 'heavyDutyBoots', 'dampMulch', 'assaultVest',
 					'twistedSpoon', 'subwoofer', 'ejectButton', 'mitsuesCocktail',
-					'blimpKeys', 'pokeSkates'].includes(pokemon?.item?.id)) {
+                    'blimpKeys', 'pokeSkates', 'escapeRope'].includes(pokemon?.item?.id)) {
 					this.pokemon[i].item.style.pointerEvents = 'none';
 					this.pokemon[i].item.style.filter = 'brightness(0.6)'
 				}
@@ -1947,10 +1948,8 @@ export class UI {
 	            cy >= rect.top && cy <= rect.bottom &&
 	            draggedIndex != null
 	        ) {
-	            const scaleX = canvasEl.width / rect.width;
-	            const scaleY = canvasEl.height / rect.height;
-	            const canvasX = (cx - rect.left) * scaleX;
-	            const canvasY = (cy - rect.top) * scaleY;
+                const canvasX = this.main.game._clientToCanvasX(cx);
+                const canvasY = this.main.game._clientToCanvasY(cy);
 
 	            tile = this.main.area.placementTiles.find(t =>
 	                canvasX > t.position.x &&
@@ -2018,6 +2017,9 @@ export class UI {
 	                    if (!clickedPokemon) {
 	                        // tile vacío -> desplegar normalmente
 	                        this.main.game.moveUnitToTile(tile);
+                        } else if (tile.isPassengerPlatform?.()) {
+                            // Las plataformas conservan al portador y reciben al Pokémon como pasajero.
+                            this.main.game.moveUnitToTile(tile);
 	                    } else {
 						    // tile ocupado -> decidir swap o passenger o reemplazo
 						    if (this.main.game.deployingUnit.isDeployed) {
@@ -2057,7 +2059,7 @@ export class UI {
 						            );
 
 						        // Si la base permite passenger (grassPlatform)
-						        if (base?.ability?.id === 'grassPlatform' || base?.ability?.id === 'mount' || base?.ability?.id === 'grimNeigh' || base?.ability?.id === 'rest' || base?.ability?.id === 'icePlatform') {
+                                if (tile.isPassengerPlatform?.()) {
 						            if (!hasPassenger) {
 						                // no hay pasajero -> moveUnitToTile colocará como passenger
 						                this.main.game.moveUnitToTile(tile);
@@ -3068,9 +3070,11 @@ class FastScene {
 
 		const deployedLockedItems = [
 			'silphScope', 'airBalloon', 'heavyDutyBoots', 'dampMulch', 'assaultVest',
-			'twistedSpoon', 'subwoofer', 'ejectButton', 'jadeOrb', 'lustrousOrb',
-			'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather', 'mitsuesCocktail',
-			'blimpKeys', 'pokeSkates'
+            'twistedSpoon', 'subwoofer', 'ejectButton',
+            // 'jadeOrb', 'lustrousOrb',
+            // 'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather',
+            'mitsuesCocktail',
+            'blimpKeys', 'pokeSkates', 'escapeRope'
 		];
 
 		const cannotRemoveNow =

@@ -30,10 +30,12 @@
     "aurorus",
     "avalugg",
     "baltoy",
+    "banette",
     "barbaracle",
     "barboach",
     "bastiodon",
     "bayleef",
+    "beartic",
     "beedrill",
     "beldum",
     "bellsprout",
@@ -42,7 +44,9 @@
     "bidoof",
     "binacle",
     "bisharp",
+    "blacephalon",
     "blastoise",
+    "blaziken",
     "braixen",
     "breloom",
     "brionne",
@@ -78,6 +82,7 @@
     "chimecho",
     "chinchou",
     "chingling",
+    "cinderace",
     "clauncher",
     "clawitzer",
     "claydol",
@@ -87,7 +92,9 @@
     "cobalion",
     "cofagrigus",
     "combee",
+    "combusken",
     "comfey",
+    "copperajah",
     "corphish",
     "corsola",
     "corsolaGalar",
@@ -95,10 +102,13 @@
     "cradily",
     "cranidos",
     "crawdaunt",
+    "cresselia",
     "crocalor",
     "croconaw",
     "cryogonal",
+    "cubchoo",
     "cubone",
+    "cufant",
     "cursola",
     "cutiefly",
     "cyndaquil",
@@ -135,11 +145,18 @@
     "dugtrio",
     "dunsparce",
     "durant",
+    "eelektrik",
+    "eelektross",
     "ekans",
     "eldegoss",
+    "electabuzz",
+    "electivire",
+    "electrike",
     "electrode",
+    "elekid",
     "emboar",
     "empoleon",
+    "entei",
     "excadrill",
     "farfetchd",
     "farfetchdGalar",
@@ -160,6 +177,7 @@
     "froaki",
     "frogadier",
     "froslass",
+    "frosmoth",
     "fuecoco",
     "gabite",
     "gallade",
@@ -171,6 +189,7 @@
     "gible",
     "girafarig",
     "glalie",
+    "glastrier",
     "golduck",
     "golisopod",
     "gossifleur",
@@ -217,6 +236,7 @@
     "kabutops",
     "kadabra",
     "kakuna",
+    "kartana",
     "keldeo",
     "kingambit",
     "kingdra",
@@ -234,11 +254,14 @@
     "lapras",
     "larvesta",
     "larvitar",
+    "latias",
+    "latios",
     "leavanny",
     "lileep",
     "lilligant",
     "lopunny",
     "lucario",
+    "lugia",
     "lunala",
     "lunatone",
     "luvdisc",
@@ -247,14 +270,18 @@
     "machamp",
     "machoke",
     "machop",
+    "magby",
     "magearna",
     "magikarp",
+    "magmar",
+    "magmortar",
     "magnemite",
     "magneton",
     "magnezone",
     "makuhita",
     "malamar",
     "manaphy",
+    "manectric",
     "mankey",
     "mantine",
     "mantyke",
@@ -265,11 +292,14 @@
     "marshtomp",
     "masquerain",
     "mawile",
+    "medicham",
+    "meditite",
     "megaAbsol",
     "megaAerodactyl",
     "megaAlakazam",
     "megaAltaria",
     "megaAmpharos",
+    "megaBanette",
     "megaBarbacle",
     "megaBeedrill",
     "megaCamerupt",
@@ -278,16 +308,23 @@
     "megaChimecho",
     "megaDragalge",
     "megaDrampa",
+    "megaEelektross",
     "megaExcadrill",
     "megaFlygon",
     "megaGallade",
     "megaGardevoir",
     "megaGengar",
     "megaGlalie",
+    "megaGroudon",
     "megaHoundoom",
+    "megaKyogre",
+    "megaLatias",
+    "megaLatios",
     "megaLopunny",
     "megaLucario",
+    "megaManectric",
     "megaMawile",
+    "megaMedicham",
     "meganium",
     "megaPidgeot",
     "megaSableye",
@@ -302,6 +339,7 @@
     "megaSteelix",
     "megaTatsugiri",
     "megaTyranitar",
+    "meloetta",
     "meowscarada",
     "meowth",
     "metagross",
@@ -366,16 +404,20 @@
     "quagsire",
     "quilava",
     "quilladin",
+    "raboot",
     "raichu",
     "ralts",
     "rampardos",
     "raticate",
     "rattata",
     "regice",
+    "regidrago",
+    "regieleki",
     "regigigas",
     "regirock",
     "registeel",
     "remoraid",
+    "reshiram",
     "ribombee",
     "rillaboom",
     "riolu",
@@ -395,6 +437,7 @@
     "sandyShocks",
     "sceptile",
     "scizor",
+    "scorbunny",
     "scovillain",
     "scrafty",
     "scraggy",
@@ -413,6 +456,7 @@
     "shieldon",
     "shroomish",
     "shuckle",
+    "shuppet",
     "sirfetchd",
     "sizzlipede",
     "skarmory",
@@ -426,10 +470,12 @@
     "sneaselHisui",
     "sneasler",
     "snivy",
+    "snom",
     "snorlax",
     "snorunt",
     "snover",
     "sobble",
+    "solgaleo",
     "solrock",
     "spectrier",
     "spheal",
@@ -447,6 +493,7 @@
     "starmie",
     "staryu",
     "steelix",
+    "suicune",
     "sunflora",
     "sunkern",
     "surskit",
@@ -471,6 +518,7 @@
     "thundurus",
     "thwackey",
     "tirtouga",
+    "torchic",
     "torkoal",
     "tornadus",
     "torterra",
@@ -479,6 +527,7 @@
     "treecko",
     "tropius",
     "turtwig",
+    "tynamo",
     "typhlosion",
     "tyranitar",
     "tyrantrum",
@@ -511,11 +560,16 @@
     "wooper",
     "wynaut",
     "xatu",
+    "xerneas",
     "yamask",
+    "yveltal",
     "zacian",
     "zamazenta",
     "zangoose",
     "zapdos",
+    "zekrom",
+    "zoroark",
+    "zorua",
     "zweilous"
   ],
   "evolutions": {
@@ -671,6 +725,10 @@
       "evolves_to": "vespiquen",
       "level": 21
     },
+    "combusken": {
+      "evolves_to": "blaziken",
+      "level": 36
+    },
     "corphish": {
       "evolves_to": "crawdaunt",
       "level": 30
@@ -695,9 +753,17 @@
       "evolves_to": "feraligatr",
       "level": 30
     },
+    "cubchoo": {
+      "evolves_to": "beartic",
+      "level": 37
+    },
     "cubone": {
       "evolves_to": "marowak",
       "level": 28
+    },
+    "cufant": {
+      "evolves_to": "copperajah",
+      "level": 34
     },
     "cutiefly": {
       "evolves_to": "ribombee",
@@ -771,9 +837,25 @@
       "evolves_to": "dudunsparce",
       "level": 60
     },
+    "eelektrik": {
+      "evolves_to": "eelektross",
+      "level": 50
+    },
     "ekans": {
       "evolves_to": "arbok",
       "level": 22
+    },
+    "electabuzz": {
+      "evolves_to": "electivire",
+      "level": 45
+    },
+    "electrike": {
+      "evolves_to": "manectric",
+      "level": 26
+    },
+    "elekid": {
+      "evolves_to": "electabuzz",
+      "level": 30
     },
     "farfetchdGalar": {
       "evolves_to": "sirfetchd",
@@ -955,9 +1037,17 @@
       "evolves_to": "machoke",
       "level": 28
     },
+    "magby": {
+      "evolves_to": "magmar",
+      "level": 30
+    },
     "magikarp": {
       "evolves_to": "gyarados",
       "level": 20
+    },
+    "magmar": {
+      "evolves_to": "magmortar",
+      "level": 45
     },
     "magnemite": {
       "evolves_to": "magneton",
@@ -986,6 +1076,10 @@
     "marshtomp": {
       "evolves_to": "swampert",
       "level": 36
+    },
+    "meditite": {
+      "evolves_to": "medicham",
+      "level": 37
     },
     "meowth": {
       "evolves_to": "persian",
@@ -1123,6 +1217,10 @@
       "evolves_to": "chesnaught",
       "level": 36
     },
+    "raboot": {
+      "evolves_to": "cinderace",
+      "level": 35
+    },
     "ralts": {
       "evolves_to": "kirlia",
       "level": 20
@@ -1167,6 +1265,10 @@
       "evolves_to": "palossand",
       "level": 42
     },
+    "scorbunny": {
+      "evolves_to": "raboot",
+      "level": 16
+    },
     "scraggy": {
       "evolves_to": "scrafty",
       "level": 39
@@ -1203,6 +1305,10 @@
       "evolves_to": "breloom",
       "level": 23
     },
+    "shuppet": {
+      "evolves_to": "banette",
+      "level": 37
+    },
     "sizzlipede": {
       "evolves_to": "centiscorch",
       "level": 28
@@ -1230,6 +1336,10 @@
     "snivy": {
       "evolves_to": "servine",
       "level": 17
+    },
+    "snom": {
+      "evolves_to": "frosmoth",
+      "level": 30
     },
     "snorunt": {
       "evolves_to": "glalie",
@@ -1315,6 +1425,10 @@
       "evolves_to": "carracosta",
       "level": 37
     },
+    "torchic": {
+      "evolves_to": "combusken",
+      "level": 16
+    },
     "totodile": {
       "evolves_to": "croconaw",
       "level": 18
@@ -1330,6 +1444,10 @@
     "turtwig": {
       "evolves_to": "grotle",
       "level": 18
+    },
+    "tynamo": {
+      "evolves_to": "eelektrik",
+      "level": 39
     },
     "tyrunt": {
       "evolves_to": "tyrantrum",
@@ -1379,6 +1497,10 @@
       "evolves_to": "cofagrigus",
       "level": 34
     },
+    "zorua": {
+      "evolves_to": "zoroark",
+      "level": 30
+    },
     "zweilous": {
       "evolves_to": "hydreigon",
       "level": 64
@@ -1405,6 +1527,7 @@
     "bergmite",
     "bidoof",
     "binacle",
+    "blacephalon",
     "bronzor",
     "budew",
     "bulbasaur",
@@ -1436,8 +1559,11 @@
     "corsolaGalar",
     "cottonee",
     "cranidos",
+    "cresselia",
     "cryogonal",
+    "cubchoo",
     "cubone",
+    "cufant",
     "cutiefly",
     "cyndaquil",
     "deino",
@@ -1458,6 +1584,9 @@
     "dunsparce",
     "durant",
     "ekans",
+    "electrike",
+    "elekid",
+    "entei",
     "farfetchd",
     "farfetchdGalar",
     "feebas",
@@ -1474,6 +1603,7 @@
     "gholdengo",
     "gible",
     "girafarig",
+    "glastrier",
     "gossifleur",
     "greavard",
     "grookey",
@@ -1496,6 +1626,7 @@
     "ironBundle",
     "ironThorns",
     "kabuto",
+    "kartana",
     "keldeo",
     "klink",
     "koffing",
@@ -1504,12 +1635,16 @@
     "lapras",
     "larvesta",
     "larvitar",
+    "latias",
+    "latios",
     "lileep",
+    "lugia",
     "lunala",
     "lunatone",
     "luvdisc",
     "lycanrocNight",
     "machop",
+    "magby",
     "magearna",
     "magikarp",
     "magnemite",
@@ -1521,11 +1656,13 @@
     "mareep",
     "marshadow",
     "mawile",
+    "meditite",
     "megaAbsol",
     "megaAerodactyl",
     "megaAlakazam",
     "megaAltaria",
     "megaAmpharos",
+    "megaBanette",
     "megaBarbacle",
     "megaBeedrill",
     "megaCamerupt",
@@ -1534,16 +1671,23 @@
     "megaChimecho",
     "megaDragalge",
     "megaDrampa",
+    "megaEelektross",
     "megaExcadrill",
     "megaFlygon",
     "megaGallade",
     "megaGardevoir",
     "megaGengar",
     "megaGlalie",
+    "megaGroudon",
     "megaHoundoom",
+    "megaKyogre",
+    "megaLatias",
+    "megaLatios",
     "megaLopunny",
     "megaLucario",
+    "megaManectric",
     "megaMawile",
+    "megaMedicham",
     "megaPidgeot",
     "megaSableye",
     "megaSceptile",
@@ -1557,6 +1701,7 @@
     "megaSteelix",
     "megaTatsugiri",
     "megaTyranitar",
+    "meloetta",
     "meowth",
     "mew",
     "mimikyu",
@@ -1596,10 +1741,13 @@
     "ralts",
     "rattata",
     "regice",
+    "regidrago",
+    "regieleki",
     "regigigas",
     "regirock",
     "registeel",
     "remoraid",
+    "reshiram",
     "riolu",
     "rockruff",
     "rowlet",
@@ -1611,6 +1759,7 @@
     "sandygast",
     "sandyShocks",
     "scizor",
+    "scorbunny",
     "scraggy",
     "scyther",
     "seel",
@@ -1622,6 +1771,7 @@
     "shieldon",
     "shroomish",
     "shuckle",
+    "shuppet",
     "sizzlipede",
     "skarmory",
     "skrelp",
@@ -1630,10 +1780,12 @@
     "sneasel",
     "sneaselHisui",
     "snivy",
+    "snom",
     "snorlax",
     "snorunt",
     "snover",
     "sobble",
+    "solgaleo",
     "solrock",
     "spectrier",
     "spheal",
@@ -1646,6 +1798,7 @@
     "stakataka",
     "starly",
     "staryu",
+    "suicune",
     "sunkern",
     "surskit",
     "swablu",
@@ -1661,6 +1814,7 @@
     "terrakion",
     "thundurus",
     "tirtouga",
+    "torchic",
     "torkoal",
     "tornadus",
     "totodile",
@@ -1668,6 +1822,7 @@
     "treecko",
     "tropius",
     "turtwig",
+    "tynamo",
     "tyrunt",
     "unown",
     "victini",
@@ -1681,11 +1836,15 @@
     "wingull",
     "wooper",
     "wynaut",
+    "xerneas",
     "yamask",
+    "yveltal",
     "zacian",
     "zamazenta",
     "zangoose",
-    "zapdos"
+    "zapdos",
+    "zekrom",
+    "zorua"
   ],
   "finalForms": [
     "abomasnow",
@@ -1710,11 +1869,15 @@
     "articuno",
     "aurorus",
     "avalugg",
+    "banette",
     "barbaracle",
     "bastiodon",
+    "beartic",
     "beedrill",
     "bibarel",
+    "blacephalon",
     "blastoise",
+    "blaziken",
     "breloom",
     "bronzong",
     "cacturne",
@@ -1731,6 +1894,7 @@
     "cherrim",
     "chesnaught",
     "chimecho",
+    "cinderace",
     "clawitzer",
     "claydol",
     "clefable",
@@ -1738,9 +1902,11 @@
     "cobalion",
     "cofagrigus",
     "comfey",
+    "copperajah",
     "corsola",
     "cradily",
     "crawdaunt",
+    "cresselia",
     "cryogonal",
     "cursola",
     "decidueye",
@@ -1760,10 +1926,13 @@
     "dudunsparce",
     "dugtrio",
     "durant",
+    "eelektross",
     "eldegoss",
+    "electivire",
     "electrode",
     "emboar",
     "empoleon",
+    "entei",
     "excadrill",
     "farfetchd",
     "farigiraf",
@@ -1774,12 +1943,14 @@
     "flygon",
     "forretress",
     "froslass",
+    "frosmoth",
     "gallade",
     "garchomp",
     "gardevoir",
     "gengar",
     "gholdengo",
     "glalie",
+    "glastrier",
     "golduck",
     "golisopod",
     "gourgeist",
@@ -1807,6 +1978,7 @@
     "jellicentM",
     "jumpluff",
     "kabutops",
+    "kartana",
     "keldeo",
     "kingambit",
     "kingdra",
@@ -1816,10 +1988,13 @@
     "landorus",
     "lanturn",
     "lapras",
+    "latias",
+    "latios",
     "leavanny",
     "lilligant",
     "lopunny",
     "lucario",
+    "lugia",
     "lunala",
     "lunatone",
     "luvdisc",
@@ -1827,20 +2002,24 @@
     "lycanrocNight",
     "machamp",
     "magearna",
+    "magmortar",
     "magnezone",
     "malamar",
     "manaphy",
+    "manectric",
     "mantine",
     "maractus",
     "marowak",
     "marshadow",
     "masquerain",
     "mawile",
+    "medicham",
     "megaAbsol",
     "megaAerodactyl",
     "megaAlakazam",
     "megaAltaria",
     "megaAmpharos",
+    "megaBanette",
     "megaBarbacle",
     "megaBeedrill",
     "megaCamerupt",
@@ -1849,16 +2028,23 @@
     "megaChimecho",
     "megaDragalge",
     "megaDrampa",
+    "megaEelektross",
     "megaExcadrill",
     "megaFlygon",
     "megaGallade",
     "megaGardevoir",
     "megaGengar",
     "megaGlalie",
+    "megaGroudon",
     "megaHoundoom",
+    "megaKyogre",
+    "megaLatias",
+    "megaLatios",
     "megaLopunny",
     "megaLucario",
+    "megaManectric",
     "megaMawile",
+    "megaMedicham",
     "meganium",
     "megaPidgeot",
     "megaSableye",
@@ -1873,6 +2059,7 @@
     "megaSteelix",
     "megaTatsugiri",
     "megaTyranitar",
+    "meloetta",
     "meowscarada",
     "metagross",
     "mew",
@@ -1907,9 +2094,12 @@
     "rampardos",
     "raticate",
     "regice",
+    "regidrago",
+    "regieleki",
     "regigigas",
     "regirock",
     "registeel",
+    "reshiram",
     "ribombee",
     "rillaboom",
     "roserade",
@@ -1937,6 +2127,7 @@
     "smeargle",
     "sneasler",
     "snorlax",
+    "solgaleo",
     "solrock",
     "spectrier",
     "spidops",
@@ -1946,6 +2137,7 @@
     "staraptor",
     "starmie",
     "steelix",
+    "suicune",
     "sunflora",
     "swalot",
     "swampert",
@@ -1985,10 +2177,14 @@
     "whiscash",
     "wobbuffet",
     "xatu",
+    "xerneas",
+    "yveltal",
     "zacian",
     "zamazenta",
     "zangoose",
-    "zapdos"
+    "zapdos",
+    "zekrom",
+    "zoroark"
   ],
   "chains": {
     "abra": [
@@ -2068,6 +2264,9 @@
     "binacle": [
       "binacle",
       "barbaracle"
+    ],
+    "blacephalon": [
+      "blacephalon"
     ],
     "bronzor": [
       "bronzor",
@@ -2190,12 +2389,23 @@
       "cranidos",
       "rampardos"
     ],
+    "cresselia": [
+      "cresselia"
+    ],
     "cryogonal": [
       "cryogonal"
+    ],
+    "cubchoo": [
+      "cubchoo",
+      "beartic"
     ],
     "cubone": [
       "cubone",
       "marowak"
+    ],
+    "cufant": [
+      "cufant",
+      "copperajah"
     ],
     "cutiefly": [
       "cutiefly",
@@ -2274,6 +2484,18 @@
       "ekans",
       "arbok"
     ],
+    "electrike": [
+      "electrike",
+      "manectric"
+    ],
+    "elekid": [
+      "elekid",
+      "electabuzz",
+      "electivire"
+    ],
+    "entei": [
+      "entei"
+    ],
     "farfetchd": [
       "farfetchd"
     ],
@@ -2337,6 +2559,9 @@
     "girafarig": [
       "girafarig",
       "farigiraf"
+    ],
+    "glastrier": [
+      "glastrier"
     ],
     "gossifleur": [
       "gossifleur",
@@ -2422,6 +2647,9 @@
       "kabuto",
       "kabutops"
     ],
+    "kartana": [
+      "kartana"
+    ],
     "keldeo": [
       "keldeo"
     ],
@@ -2452,9 +2680,18 @@
       "pupitar",
       "tyranitar"
     ],
+    "latias": [
+      "latias"
+    ],
+    "latios": [
+      "latios"
+    ],
     "lileep": [
       "lileep",
       "cradily"
+    ],
+    "lugia": [
+      "lugia"
     ],
     "lunala": [
       "lunala"
@@ -2472,6 +2709,11 @@
       "machop",
       "machoke",
       "machamp"
+    ],
+    "magby": [
+      "magby",
+      "magmar",
+      "magmortar"
     ],
     "magearna": [
       "magearna"
@@ -2515,6 +2757,10 @@
     "mawile": [
       "mawile"
     ],
+    "meditite": [
+      "meditite",
+      "medicham"
+    ],
     "megaAbsol": [
       "megaAbsol"
     ],
@@ -2529,6 +2775,9 @@
     ],
     "megaAmpharos": [
       "megaAmpharos"
+    ],
+    "megaBanette": [
+      "megaBanette"
     ],
     "megaBarbacle": [
       "megaBarbacle"
@@ -2554,6 +2803,9 @@
     "megaDrampa": [
       "megaDrampa"
     ],
+    "megaEelektross": [
+      "megaEelektross"
+    ],
     "megaExcadrill": [
       "megaExcadrill"
     ],
@@ -2572,8 +2824,20 @@
     "megaGlalie": [
       "megaGlalie"
     ],
+    "megaGroudon": [
+      "megaGroudon"
+    ],
     "megaHoundoom": [
       "megaHoundoom"
+    ],
+    "megaKyogre": [
+      "megaKyogre"
+    ],
+    "megaLatias": [
+      "megaLatias"
+    ],
+    "megaLatios": [
+      "megaLatios"
     ],
     "megaLopunny": [
       "megaLopunny"
@@ -2581,8 +2845,14 @@
     "megaLucario": [
       "megaLucario"
     ],
+    "megaManectric": [
+      "megaManectric"
+    ],
     "megaMawile": [
       "megaMawile"
+    ],
+    "megaMedicham": [
+      "megaMedicham"
     ],
     "megaPidgeot": [
       "megaPidgeot"
@@ -2622,6 +2892,9 @@
     ],
     "megaTyranitar": [
       "megaTyranitar"
+    ],
+    "meloetta": [
+      "meloetta"
     ],
     "meowth": [
       "meowth",
@@ -2774,6 +3047,12 @@
     "regice": [
       "regice"
     ],
+    "regidrago": [
+      "regidrago"
+    ],
+    "regieleki": [
+      "regieleki"
+    ],
     "regigigas": [
       "regigigas"
     ],
@@ -2786,6 +3065,9 @@
     "remoraid": [
       "remoraid",
       "octillery"
+    ],
+    "reshiram": [
+      "reshiram"
     ],
     "riolu": [
       "riolu",
@@ -2829,6 +3111,11 @@
     "scizor": [
       "scizor"
     ],
+    "scorbunny": [
+      "scorbunny",
+      "raboot",
+      "cinderace"
+    ],
     "scraggy": [
       "scraggy",
       "scrafty"
@@ -2869,6 +3156,10 @@
     "shuckle": [
       "shuckle"
     ],
+    "shuppet": [
+      "shuppet",
+      "banette"
+    ],
     "sizzlipede": [
       "sizzlipede",
       "centiscorch"
@@ -2900,6 +3191,10 @@
       "servine",
       "serperior"
     ],
+    "snom": [
+      "snom",
+      "frosmoth"
+    ],
     "snorlax": [
       "snorlax"
     ],
@@ -2915,6 +3210,9 @@
       "sobble",
       "drizzile",
       "inteleon"
+    ],
+    "solgaleo": [
+      "solgaleo"
     ],
     "solrock": [
       "solrock"
@@ -2962,6 +3260,9 @@
     "staryu": [
       "staryu",
       "starmie"
+    ],
+    "suicune": [
+      "suicune"
     ],
     "sunkern": [
       "sunkern",
@@ -3017,6 +3318,11 @@
       "tirtouga",
       "carracosta"
     ],
+    "torchic": [
+      "torchic",
+      "combusken",
+      "blaziken"
+    ],
     "torkoal": [
       "torkoal"
     ],
@@ -3045,6 +3351,11 @@
       "turtwig",
       "grotle",
       "torterra"
+    ],
+    "tynamo": [
+      "tynamo",
+      "eelektrik",
+      "eelektross"
     ],
     "tyrunt": [
       "tyrunt",
@@ -3094,9 +3405,15 @@
       "wynaut",
       "wobbuffet"
     ],
+    "xerneas": [
+      "xerneas"
+    ],
     "yamask": [
       "yamask",
       "cofagrigus"
+    ],
+    "yveltal": [
+      "yveltal"
     ],
     "zacian": [
       "zacian"
@@ -3109,6 +3426,13 @@
     ],
     "zapdos": [
       "zapdos"
+    ],
+    "zekrom": [
+      "zekrom"
+    ],
+    "zorua": [
+      "zorua",
+      "zoroark"
     ]
   },
   "spritePath": {
@@ -3142,10 +3466,12 @@
     "aurorus": "aurorus.png",
     "avalugg": "avalugg.png",
     "baltoy": "baltoy.png",
+    "banette": "banette.png",
     "barbaracle": "barbaracle.png",
     "barboach": "barboach.png",
     "bastiodon": "bastiodon.png",
     "bayleef": "bayleef.png",
+    "beartic": "beartic.png",
     "beedrill": "beedrill.png",
     "beldum": "beldum.png",
     "bellsprout": "bellsprout.png",
@@ -3154,7 +3480,9 @@
     "bidoof": "bidoof.png",
     "binacle": "binacle.png",
     "bisharp": "bisharp.png",
+    "blacephalon": "blacephalon.png",
     "blastoise": "blastoise.png",
+    "blaziken": "blaziken.png",
     "braixen": "braixen.png",
     "breloom": "breloom.png",
     "brionne": "brionne.png",
@@ -3190,6 +3518,7 @@
     "chimecho": "chimecho.png",
     "chinchou": "chinchou.png",
     "chingling": "chingling.png",
+    "cinderace": "cinderace.png",
     "clauncher": "clauncher.png",
     "clawitzer": "clawitzer.png",
     "claydol": "claydol.png",
@@ -3199,7 +3528,9 @@
     "cobalion": "cobalion.png",
     "cofagrigus": "cofagrigus.png",
     "combee": "combee.png",
+    "combusken": "combusken.png",
     "comfey": "comfey.png",
+    "copperajah": "copperajah.png",
     "corphish": "corphish.png",
     "corsola": "corsola.png",
     "corsolaGalar": "corsolaGalar.png",
@@ -3207,10 +3538,13 @@
     "cradily": "cradily.png",
     "cranidos": "cranidos.png",
     "crawdaunt": "crawdaunt.png",
+    "cresselia": "cresselia.png",
     "crocalor": "crocalor.png",
     "croconaw": "croconaw.png",
     "cryogonal": "cryogonal.png",
+    "cubchoo": "cubchoo.png",
     "cubone": "cubone.png",
+    "cufant": "cufant.png",
     "cursola": "cursola.png",
     "cutiefly": "cutiefly.png",
     "cyndaquil": "cyndaquil.png",
@@ -3247,11 +3581,18 @@
     "dugtrio": "dugtrio.png",
     "dunsparce": "dunsparce.png",
     "durant": "durant.png",
+    "eelektrik": "eelektrik.png",
+    "eelektross": "eelektross.png",
     "ekans": "ekans.png",
     "eldegoss": "eldegoss.png",
+    "electabuzz": "electabuzz.png",
+    "electivire": "electivire.png",
+    "electrike": "electrike.png",
     "electrode": "electrode.png",
+    "elekid": "elekid.png",
     "emboar": "emboar.png",
     "empoleon": "empoleon.png",
+    "entei": "entei.png",
     "excadrill": "excadrill.png",
     "farfetchd": "farfetchd.png",
     "farfetchdGalar": "farfetchdGalar.png",
@@ -3272,6 +3613,7 @@
     "froaki": "froaki.png",
     "frogadier": "frogadier.png",
     "froslass": "froslass.png",
+    "frosmoth": "frosmoth.png",
     "fuecoco": "fuecoco.png",
     "gabite": "gabite.png",
     "gallade": "gallade.png",
@@ -3283,6 +3625,7 @@
     "gible": "gible.png",
     "girafarig": "girafarig.png",
     "glalie": "glalie.png",
+    "glastrier": "glastrier.png",
     "golduck": "golduck.png",
     "golisopod": "golisopod.png",
     "gossifleur": "gossifleur.png",
@@ -3329,6 +3672,7 @@
     "kabutops": "kabutops.png",
     "kadabra": "kadabra.png",
     "kakuna": "kakuna.png",
+    "kartana": "kartana.png",
     "keldeo": "keldeo.png",
     "kingambit": "kingambit.png",
     "kingdra": "kingdra.png",
@@ -3346,11 +3690,14 @@
     "lapras": "lapras.png",
     "larvesta": "larvesta.png",
     "larvitar": "larvitar.png",
+    "latias": "latias.png",
+    "latios": "latios.png",
     "leavanny": "leavanny.png",
     "lileep": "lileep.png",
     "lilligant": "lilligant.png",
     "lopunny": "lopunny.png",
     "lucario": "lucario.png",
+    "lugia": "lugia.png",
     "lunala": "lunala.png",
     "lunatone": "lunatone.png",
     "luvdisc": "luvdisc.png",
@@ -3359,14 +3706,18 @@
     "machamp": "machamp.png",
     "machoke": "machoke.png",
     "machop": "machop.png",
+    "magby": "magby.png",
     "magearna": "magearna.png",
     "magikarp": "magikarp.png",
+    "magmar": "magmar.png",
+    "magmortar": "magmortar.png",
     "magnemite": "magnemite.png",
     "magneton": "magneton.png",
     "magnezone": "magnezone.png",
     "makuhita": "makuhita.png",
     "malamar": "malamar.png",
     "manaphy": "manaphy.png",
+    "manectric": "manectric.png",
     "mankey": "mankey.png",
     "mantine": "mantine.png",
     "mantyke": "mantyke.png",
@@ -3377,11 +3728,14 @@
     "marshtomp": "marshtomp.png",
     "masquerain": "masquerain.png",
     "mawile": "mawile.png",
+    "medicham": "medicham.png",
+    "meditite": "meditite.png",
     "megaAbsol": "megaAbsol.png",
     "megaAerodactyl": "megaAerodactyl.png",
     "megaAlakazam": "megaAlakazam.png",
     "megaAltaria": "megaAltaria.png",
     "megaAmpharos": "megaAmpharos.png",
+    "megaBanette": "megaBanette.png",
     "megaBarbacle": "megaBarbaracle.png",
     "megaBeedrill": "megaBeedrill.png",
     "megaCamerupt": "megaCamerupt.png",
@@ -3390,16 +3744,23 @@
     "megaChimecho": "megaChimecho.png",
     "megaDragalge": "megaDragalge.png",
     "megaDrampa": "megaDrampa.png",
+    "megaEelektross": "megaEelektross.png",
     "megaExcadrill": "megaExcadrill.png",
     "megaFlygon": "megaFlygon.png",
     "megaGallade": "megaGallade.png",
     "megaGardevoir": "megaGardevoir.png",
     "megaGengar": "megaGengar.png",
     "megaGlalie": "megaGlalie.png",
+    "megaGroudon": "megaGroudon.png",
     "megaHoundoom": "megaHoundoom.png",
+    "megaKyogre": "megaKyogre.png",
+    "megaLatias": "megaLatias.png",
+    "megaLatios": "megaLatios.png",
     "megaLopunny": "megaLopunny.png",
     "megaLucario": "megaLucario.png",
+    "megaManectric": "megaManectric.png",
     "megaMawile": "megaMawile.png",
+    "megaMedicham": "megaMedicham.png",
     "meganium": "meganium.png",
     "megaPidgeot": "megaPidgeot.png",
     "megaSableye": "megaSableye.png",
@@ -3414,6 +3775,7 @@
     "megaSteelix": "megaSteelix.png",
     "megaTatsugiri": "megaTatsugiri.png",
     "megaTyranitar": "megaTyranitar.png",
+    "meloetta": "meloetta.png",
     "meowscarada": "meowscarada.png",
     "meowth": "meowth.png",
     "metagross": "metagross.png",
@@ -3478,16 +3840,20 @@
     "quagsire": "quagsire.png",
     "quilava": "quilava.png",
     "quilladin": "quilladin.png",
+    "raboot": "raboot.png",
     "raichu": "raichu.png",
     "ralts": "ralts.png",
     "rampardos": "rampardos.png",
     "raticate": "raticate.png",
     "rattata": "rattata.png",
     "regice": "regice.png",
+    "regidrago": "regidrago.png",
+    "regieleki": "regieleki.png",
     "regigigas": "regigigas.png",
     "regirock": "regirock.png",
     "registeel": "registeel.png",
     "remoraid": "remoraid.png",
+    "reshiram": "reshiram.png",
     "ribombee": "ribombee.png",
     "rillaboom": "rillaboom.png",
     "riolu": "riolu.png",
@@ -3507,6 +3873,7 @@
     "sandyShocks": "sandyShocks.png",
     "sceptile": "sceptile.png",
     "scizor": "scizor.png",
+    "scorbunny": "scorbunny.png",
     "scovillain": "scovillain.png",
     "scrafty": "scrafty.png",
     "scraggy": "scraggy.png",
@@ -3525,6 +3892,7 @@
     "shieldon": "shieldon.png",
     "shroomish": "shroomish.png",
     "shuckle": "shuckle.png",
+    "shuppet": "shuppet.png",
     "sirfetchd": "sirfetchd.png",
     "sizzlipede": "sizzlipede.png",
     "skarmory": "skarmory.png",
@@ -3538,10 +3906,12 @@
     "sneaselHisui": "sneaselHisui.png",
     "sneasler": "sneasler.png",
     "snivy": "snivy.png",
+    "snom": "snom.png",
     "snorlax": "snorlax.png",
     "snorunt": "snorunt.png",
     "snover": "snover.png",
     "sobble": "sobble.png",
+    "solgaleo": "solgaleo.png",
     "solrock": "solrock.png",
     "spectrier": "spectrier.png",
     "spheal": "spheal.png",
@@ -3559,6 +3929,7 @@
     "starmie": "starmie.png",
     "staryu": "staryu.png",
     "steelix": "steelix.png",
+    "suicune": "suicune.png",
     "sunflora": "sunflora.png",
     "sunkern": "sunkern.png",
     "surskit": "surskit.png",
@@ -3583,6 +3954,7 @@
     "thundurus": "thundurus.png",
     "thwackey": "thwackey.png",
     "tirtouga": "tirtouga.png",
+    "torchic": "torchic.png",
     "torkoal": "torkoal.png",
     "tornadus": "tornadus.png",
     "torterra": "torterra.png",
@@ -3591,6 +3963,7 @@
     "treecko": "treecko.png",
     "tropius": "tropius.png",
     "turtwig": "turtwig.png",
+    "tynamo": "tynamo.png",
     "typhlosion": "typhlosion.png",
     "tyranitar": "tyranitar.png",
     "tyrantrum": "tyrantrum.png",
@@ -3623,11 +3996,16 @@
     "wooper": "wooper.png",
     "wynaut": "wynaut.png",
     "xatu": "xatu.png",
+    "xerneas": "xerneas.png",
     "yamask": "yamask.png",
+    "yveltal": "yveltal.png",
     "zacian": "zacian.png",
     "zamazenta": "zamazenta.png",
     "zangoose": "zangoose.png",
     "zapdos": "zapdos.png",
+    "zekrom": "zekrom.png",
+    "zoroark": "zoroark.png",
+    "zorua": "zorua.png",
     "zweilous": "zweilous.png"
   },
   "allObtainable": [
@@ -3781,6 +4159,10 @@
     "sizzlipede",
     "wynaut",
     "passimian",
+    "electrike",
+    "tynamo",
+    "elekid",
+    "magby",
     "bidoof",
     "hoothoot",
     "nincada",
@@ -3821,6 +4203,14 @@
     "larvitar",
     "klink",
     "archen",
+    "snom",
+    "cubchoo",
+    "shuppet",
+    "cufant",
+    "meditite",
+    "torchic",
+    "scorbunny",
+    "zorua",
     "shaymin",
     "celebi",
     "lunala",
@@ -3854,6 +4244,22 @@
     "zamazenta",
     "zacian",
     "virizion",
+    "latios",
+    "latias",
+    "meloetta",
+    "cresselia",
+    "solgaleo",
+    "regidrago",
+    "regieleki",
+    "reshiram",
+    "suicune",
+    "lugia",
+    "kartana",
+    "xerneas",
+    "blacephalon",
+    "entei",
+    "zekrom",
+    "yveltal",
     "shedinja",
     "gholdengo",
     "unown",
@@ -3883,6 +4289,7 @@
     "mew",
     "pumpkaboo",
     "spectrier",
+    "glastrier",
     "ironThorns",
     "sandyShocks",
     "ironBundle",

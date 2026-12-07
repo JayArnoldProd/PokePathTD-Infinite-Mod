@@ -37,6 +37,13 @@ export class Area {
 		this.waveActive;
 
 		this.enemies = [];
+        this.orbitalEnemyGrid = new Map();
+        this.orbitalEnemyGridBuckets = [];
+        this.orbitalEnemyGridBucketCount = 0;
+        this.orbitalEnemyGridCellSize = 64;
+        this.orbitalEnemyGridMaxRadius = 0;
+        this.orbitalEnemyGridReady = false;
+
 		this._spawnQueue = [];  // MOD: Deferred enemy spawning for performance
 		this._spawnElapsed = 0; // MOD: Time elapsed since wave start (for deferred spawning)
 		this.waves = [];
@@ -44,9 +51,11 @@ export class Area {
 		this.placementTiles = [];
 		this.placementTile2D = [];
 		this.towers = [];
+        this.doubleTeamClones = [];
 		this.chessPieces = [];
 		this.linkBeams = [];
 		this.spikeZones = [];
+        this.snowscapeZones = [];
 
 		this.hitsReceived = 0;
 		this.defeatedEnemiesWave = 0;
@@ -61,6 +70,7 @@ export class Area {
 		this.healUsed = {};
 		this.heartScale = 0;
 		this.roomService = 0;
+        this.playerHealed = false;
 		this.moxieUsers = {};
 		this.speedBoostUsers = {};
 		this.focusEnergyUsers = {};
@@ -118,6 +128,73 @@ export class Area {
 		};
 	}
 
+    rebuildOrbitalEnemyGrid() {
+        const grid = this.orbitalEnemyGrid;
+        const buckets = this.orbitalEnemyGridBuckets;
+        const cellSize = this.orbitalEnemyGridCellSize;
+
+        for (let i = 0; i < this.orbitalEnemyGridBucketCount; i++) {
+            buckets[i].length = 0;
+        }
+        grid.clear();
+        this.orbitalEnemyGridBucketCount = 0;
+        this.orbitalEnemyGridMaxRadius = 0;
+
+        const addToGrid = enemy => {
+            if (!enemy?.center) return;
+
+            const cellX = Math.floor(enemy.center.x / cellSize);
+            const cellY = Math.floor(enemy.center.y / cellSize);
+            const key = `${cellX},${cellY}`;
+            let bucket = grid.get(key);
+
+            if (!bucket) {
+                bucket = buckets[this.orbitalEnemyGridBucketCount];
+                if (!bucket) bucket = buckets[this.orbitalEnemyGridBucketCount] = [];
+                this.orbitalEnemyGridBucketCount++;
+                grid.set(key, bucket);
+            }
+
+            bucket.push(enemy);
+            this.orbitalEnemyGridMaxRadius = Math.max(
+                this.orbitalEnemyGridMaxRadius,
+                enemy.radius ?? 8
+            );
+        };
+
+        for (const enemy of this.enemies) addToGrid(enemy);
+
+        if (this.waveActive) {
+            for (const tower of this.towers) {
+                if (tower.ability?.id !== 'squishyToy') continue;
+                addToGrid(tower.getSquishyToyTarget?.());
+            }
+        }
+
+        this.orbitalEnemyGridReady = true;
+    }
+
+    collectOrbitalEnemyCandidates(x, y, radius, candidates) {
+        candidates.length = 0;
+        if (!this.orbitalEnemyGridReady) return false;
+
+        const cellSize = this.orbitalEnemyGridCellSize;
+        const minCellX = Math.floor((x - radius) / cellSize);
+        const maxCellX = Math.floor((x + radius) / cellSize);
+        const minCellY = Math.floor((y - radius) / cellSize);
+        const maxCellY = Math.floor((y + radius) / cellSize);
+
+        for (let cellY = minCellY; cellY <= maxCellY; cellY++) {
+            for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
+                const bucket = this.orbitalEnemyGrid.get(`${cellX},${cellY}`);
+                if (!bucket) continue;
+                for (const enemy of bucket) candidates.push(enemy);
+            }
+        }
+
+        return true;
+    }
+
 	checkWeather() {
 		const previousWeather = this.weather;
 
@@ -162,6 +239,7 @@ export class Area {
 			if (!t.isPassenger) {
 				if (t.ability.id == 'grassPlatform') this.addTiles[1]++;
 				if (t.ability.id == 'icePlatform') this.addTiles[2]++;
+                if (t.ability.id == 'mountainPlatform') this.addTiles[3]++;
 			}
 		});
 
@@ -170,13 +248,13 @@ export class Area {
 		this.weatherBy = null;
 
 		this.towers.forEach(t => { 
-			if ((t.ability.id == 'drizzle' || t.ability.id == 'berserkMega' || t.pokemon?.item?.id == 'dampRock') && !this.imposedWeather) this.weather = 'rain';
+            if ((t.ability.id == 'drizzle' || t.ability.id == 'berserkMega' || t.ability.id == 'originPulseMega' || t.pokemon?.item?.id == 'dampRock') && !this.imposedWeather) this.weather = 'rain';
 			if ((['sandStream', 'sandStreamMegaTyranitar', 'sandStreamTyranitar'].includes(t.ability.id) || t.pokemon?.item?.id == 'smoothRock') && !this.imposedWeather) {
 				this.weather = 'sandstorm';
 				this.weatherBy = t.pokemon;
 			}
 			if ((t.ability.id == 'snowWarning' || t.pokemon?.item?.id == 'icyRock') && !this.imposedWeather) this.weather = 'hail';
-			if ((t.pokemon?.item?.id == 'heatRockWeather' || t.ability.id == 'drought' || t.ability.id == 'burnNerf') && !this.imposedWeather) this.weather = 'harshSunlight';
+            if ((t.pokemon?.item?.id == 'heatRockWeather' || t.ability.id == 'drought' || t.ability.id == 'burnNerf' || t.ability.id == 'precipiceBladesMega') && !this.imposedWeather) this.weather = 'harshSunlight';
 			if (t.ability.id == 'wildboltStorm') this.prepareThunderStorm = t.pokemon;  
 			if (t.ability.id == 'sandsearStorm') this.prepareSandAvalanche = t.pokemon;  
 			if (t.ability.id == 'bleakwindStorm' && !this.imposedWeather) this.weather = 'strongWinds'
@@ -246,6 +324,7 @@ export class Area {
 		this.healUsed = {};
 		this.heartScale = 0;
 		this.roomService = 0;
+        this.playerHealed = false;
 		this.shellSmashActive = false;
 		this.linkBeams = [];
 		this.moxieUsers = {};
@@ -307,6 +386,23 @@ export class Area {
 
 	        const szFactor = sz.slowFactor ?? 0.5;
 	        if (szFactor < factor) factor = szFactor;
+        }
+        return factor;
+    }
+
+    getSnowscapeSlowFactorAt(x, y) {
+        if (!Array.isArray(this.snowscapeZones) || this.snowscapeZones.length === 0) return 1;
+
+        let factor = 1;
+        for (const zone of this.snowscapeZones) {
+            if (!zone?.active) continue;
+            if (!this.towers.includes(zone.tower)) continue;
+
+            const dx = x - zone.x;
+            const dy = y - zone.y;
+            if (Math.hypot(dx, dy) > zone.radius) continue;
+
+            factor = Math.min(factor, 0.7);
 	    }
 	    return factor;
 	}
@@ -567,6 +663,11 @@ export class Area {
 		this.honeyGather = 0;
 		this.pendingHeal = 0;
 		this.anchorShot = false;
+        [...this.towers, ...this.doubleTeamClones].forEach(tower => {
+            tower.resetMeloettaRhythmChangeForWave?.();
+            tower.resetBlueFlareBonusesForWave?.();
+            tower.resetStatusChargeForWave?.();
+        });
 
 		playSound('select', 'ui');
 
@@ -586,6 +687,7 @@ export class Area {
 		this.leftoversWaveUsed = false;
 		this.heartScale = 0;
 		this.roomService = 0;
+        this.playerHealed = false;
 		this.shellSmashActive = false;
 		this.healUsed = {};
 		this.moxieUsers = {};
@@ -720,6 +822,70 @@ export class Area {
 	    if (!this.main.mute[1]) {
 	        playSound('teleport', 'effect');
 	    }
+    }
+
+    swapEnemyPositions(hitEnemy, targetMode = 'random') {
+        const canvas = this.main.game.canvas;
+        if (!hitEnemy || hitEnemy.hp <= 0 || hitEnemy.dying || !canvas) return false;
+
+        const isOnScreen = enemy =>
+            enemy.position.x + enemy.width > 0 &&
+            enemy.position.x < canvas.width &&
+            enemy.position.y + enemy.height > 0 &&
+            enemy.position.y < canvas.height;
+
+        const candidates = this.enemies.filter(enemy =>
+            enemy !== hitEnemy &&
+            enemy.hp > 0 &&
+            !enemy.dying &&
+            isOnScreen(enemy)
+        );
+        if (candidates.length === 0) return false;
+
+        const otherEnemy = targetMode === 'highestDurability'
+            ? candidates.reduce((strongest, enemy) =>
+                enemy.hp + (enemy.armor ?? 0) > strongest.hp + (strongest.armor ?? 0) ? enemy : strongest
+            )
+            : candidates[Math.floor(Math.random() * candidates.length)];
+        const hitState = {
+            center: { ...hitEnemy.center },
+            waypoints: hitEnemy.waypoints.slice(),
+            waypointIndex: hitEnemy.waypointIndex,
+            hasEnteredCanvas: hitEnemy.hasEnteredCanvas,
+            distanceTraveled: hitEnemy.distanceTraveled,
+            direction: hitEnemy.frames.direction
+        };
+        const otherState = {
+            center: { ...otherEnemy.center },
+            waypoints: otherEnemy.waypoints.slice(),
+            waypointIndex: otherEnemy.waypointIndex,
+            hasEnteredCanvas: otherEnemy.hasEnteredCanvas,
+            distanceTraveled: otherEnemy.distanceTraveled,
+            direction: otherEnemy.frames.direction
+        };
+
+        const applyMovementState = (enemy, state, targetCenter) => {
+            enemy.telepathySwap = {
+                from: { ...enemy.center },
+                to: { ...targetCenter },
+                elapsed: 0,
+                duration: Math.max(
+                    280,
+                    Math.min(600, Math.hypot(targetCenter.x - enemy.center.x, targetCenter.y - enemy.center.y) / 1.1)
+                )
+            };
+            enemy.waypoints = state.waypoints;
+            enemy.waypointIndex = state.waypointIndex;
+            enemy.hasEnteredCanvas = state.hasEnteredCanvas;
+            enemy.distanceTraveled = state.distanceTraveled;
+            enemy.frames.direction = state.direction;
+        };
+
+        applyMovementState(hitEnemy, otherState, otherState.center);
+        applyMovementState(otherEnemy, hitState, hitState.center);
+
+        if (!this.main.mute[1]) playSound('teleport', 'effect');
+        return targetMode === 'highestDurability' ? otherEnemy : true;
 	}
 
 	endWave() {
@@ -1032,7 +1198,7 @@ export class Area {
 		return 900 + (wavesPast100 - 900) / 2;
 	}
 
-	selectWaypoints(enemy) {
+    selectWaypoints(enemy, randomize = false) {
 		let waypoints;
 
 		if (enemy?.id === 'spinda') {
@@ -1045,9 +1211,11 @@ export class Area {
 			waypoints = (this.inChallenge.mirror || this.mirrorWM) ? this.map.waypointsMirror : this.waypoints;
 		}
 
-		if (this.waveNumber === 100 && this.map.id === 21) return waypoints[0];
-		if (this.waveNumber === 100 && this.map.id === 40) return waypoints[1];
-		if (this.waveNumber === 100 && this.map.id === 44) return waypoints[1];
+        if (!randomize) {
+            if (this.waveNumber === 100 && this.map.id === 21) return waypoints[0];
+            if (this.waveNumber === 100 && this.map.id === 40) return waypoints[1];
+            if (this.waveNumber === 100 && this.map.id === 44) return waypoints[1];
+        }
 
 		return waypoints[Math.floor(Math.random() * waypoints.length)];
 	}
@@ -1563,6 +1731,22 @@ export class Area {
 	}
 
 	recalculateAuras() {
+        const lunarBlessingTargets = new Set(
+            this.towers.filter(tower => tower.lunarBlessingAura)
+        );
+        this.towers.forEach(auraTower => {
+            if (auraTower.ability?.id !== 'lunarBlessing') return;
+            this.towers.forEach(tower => {
+                if (tower === auraTower) return;
+                const distance = Math.hypot(
+                    tower.center.x - auraTower.center.x,
+                    tower.center.y - auraTower.center.y
+                );
+                if (distance <= auraTower.range) lunarBlessingTargets.add(tower);
+            });
+        });
+
+
 	    this.towers.forEach(t => {
 	        t.power = t.basePower;
 	        t.projectile.power = t.basePower;
@@ -1587,6 +1771,8 @@ export class Area {
 	        });
 	    });
 
+        lunarBlessingTargets.forEach(tower => tower.recalculatePower());
+
 	    if (this.map.id == 20 && !this.main.player.secrets.phione && this.towers.length == 2) {
 		if (
 			[104, 70].includes(this.towers[0].pokemon.id) &&
@@ -1599,13 +1785,9 @@ export class Area {
 	}
 
 	getRouteTag(route, wave) {
-		if ([20, 30, 31, 33, 35].includes(route)) return "???";
-		if (route > 20) route -= 1;
-		if (route > 29) route -= 4;
-		if (route > 30) route -= 1;
-        const r1 = Math.floor(route / 4) + 1;
-        const r2 = (route % 4) + 1;
-        return `R${r1}-${r2} W${wave}`;
+        const data = routeData[route];
+        if (!data || data.isSecret) return '???';
+        return `${data.name[0].replace('Route ', 'R')} W${wave}`;
 	}
 
 	changeWave(i) {
@@ -1664,6 +1846,7 @@ export class Area {
 		this.leftoversWaveUsed = false;
 		this.heartScale = 0;
 		this.roomService = 0;
+        this.playerHealed = false;
 		this.healUsed = {};
 		this.moxieUsers = {};
 		this.speedBoostUsers = {};

@@ -1,11 +1,11 @@
 {
-    "version": "1.7.3",
-    "game_version": "1.7.3",
-    "release_date": "2026-11-12",
+    "version": "1.8.0",
+    "game_version": "1.8.0",
+    "release_date": "2026-12-07",
     "changes": [
-        "Supports the verified Windows 1.7.3 runtime",
-        "Adds Mimikyu, Zacian and Zamazenta to Unlockables with ten-language guidance",
-        "Updates shiny art, held-item forms and save editor catalogs",
-        "Preserves vanilla Mega loading, combat and collection-count fixes"
+        "Supports the verified Windows 1.8.0 runtime",
+        "Adds boss and Christmas Unlockables with ten-language guidance",
+        "Updates official shiny art and editor catalogs",
+        "Preserves upstream combat fixes and existing feature selections"
     ]
 }

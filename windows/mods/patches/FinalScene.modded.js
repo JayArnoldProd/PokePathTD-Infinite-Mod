@@ -24,6 +24,9 @@ const BOSS = [
 	enemyData['latios'], enemyData['virizion'], enemyData['meloetta'], enemyData['cresselia'],
 	enemyData['solgaleo'], enemyData['regidrago'], enemyData['regieleki'], enemyData['reshiram'],
 	enemyData['spectrier'],
+    enemyData['suicune'], enemyData['lugia'], enemyData['kartana'], enemyData['xerneas'],
+    enemyData['blacephalon'], enemyData['entei'], enemyData['zekrom'], enemyData['yveltal'],
+    enemyData['glastrier'],
 ]
 
 export class FinalScene extends GameScene {
@@ -211,6 +214,7 @@ export class FinalScene extends GameScene {
 		this.main.game.resume();
 
 		playSound('obtain', 'ui');
+		this.claimBossReward();
 		saveData(this.main.player, this.main.team, this.main.box, this.main.area, this.main.shop, this.main.teamManager);
 
 		// Restore auto-wave if it was on
@@ -241,6 +245,14 @@ export class FinalScene extends GameScene {
 		this.main.game.resume();
 
 		playSound('obtain', 'ui');
+		this.claimBossReward();
+
+		if (!this.main.area.isCustom) saveData(this.main.player, this.main.team, this.main.box, this.main.area, this.main.shop, this.main.teamManager);
+	}
+
+	// Both victory choices must grant the earned secret before saving.
+	claimBossReward() {
+		if (this.main.area.isCustom) return;
 		if (this.boss == enemyData['manaphy'] && !this.main.player.secrets['manaphy']) {
 			this.main.player.secrets.manaphy = true;
 			this.main.UI.getSecret('manaphy')
@@ -279,7 +291,11 @@ export class FinalScene extends GameScene {
 			this.main.UI.getSecret('spectrier')
 		}
 
-		if (!this.main.area.isCustom) saveData(this.main.player, this.main.team, this.main.box, this.main.area, this.main.shop, this.main.teamManager);
+        if (this.boss == enemyData['glastrier'] && !this.main.player.secrets['glastrier']) {
+            this.main.player.secrets.glastrier = true;
+            this.main.UI.getSecret('glastrier')
+        }
+
 	}
 
 	getText(lang) {

@@ -1,18 +1,19 @@
 <img width="1845" height="566" alt="pokeinfinite2" src="https://github.com/user-attachments/assets/7be40fa2-48fb-459d-8e8a-b1d2fd3de027" />
 
-# PokePath TD: INFINITE - Enhanced Mod Pack v1.7.3
+# PokePath TD: INFINITE - Enhanced Mod Pack v1.8.0
 
-**For PokéPath TD v1.7.3 on Windows.** macOS remains on its older release track.
+**For PokéPath TD v1.8.0 on Windows.** macOS remains on its older release track.
 
 Endless waves, optional 10x speed, paused micromanagement, shiny improvements and save tools, rebased onto the new game.
 
-**Windows refresh — November 12, 2026**
+**Windows refresh — December 7, 2026**
 
-- Find the unlock conditions for Mimikyu, Zacian and Zamazenta in all ten languages.
-- Use the new Pokémon in the save editor and see their official shiny art, including Zacian’s sword and Zamazenta’s shield forms.
-- Retains upstream Mega loading, item restrictions and combat changes.
+- Updated for Routes 11 and 12, the Christmas map, and the new Pokémon, forms and items.
+- Find the new boss rewards and offline Paradox codes in the ten-language Unlockables tab.
+- Refreshed normal/shiny art and editor data while preserving existing Pokémon and feature selections.
+- Keeps vanilla’s new orbital collision optimization alongside INFINITE’s high-speed and endless features.
 
-**Updating:** Close the game and back up both save profiles and your current installation. Install the official Windows 1.7.3 build, then copy this release's `mods/` folder into it, retaining your `installed_features.json`. The installer needs a **clean 1.7.3** `app.asar.vanilla`; archive the previous version's backup separately. Rerun the installer with your remembered selections. No save reset is needed.
+**Updating:** Close the game and back up both save profiles and your current installation. Install the official Windows 1.8.0 build, then copy this release's `mods/` folder into it, retaining your `installed_features.json`. The installer needs a **clean 1.8.0** `app.asar.vanilla`; archive the previous version's backup separately. Rerun the installer with your remembered selections. No save reset is needed.
 
 **Egg safety:** Loading the editor does not restock eggs. Ordinary eggs exclude owned evolution lines and secret/challenge rewards. Existing duplicates stay intact, even when new duplicate acquisitions are disabled. Fresh installs default duplicate permission off.
 
@@ -57,9 +58,9 @@ Endless waves, optional 10x speed, paused micromanagement, shiny improvements an
 - **Profile Tracking** - Records shiny enemies defeated in the Profile screen
 
 ### 🔧 Quality of Life
-- **Save/Load Button Labels** - Quick labels for team save/load buttons; saved-team Pokémon/item sprite tooltips are provided by vanilla 1.7.3
-- **Attack Type/Shape Sorting** - Sort your box by Attack Type (AOE, Aura, Single, Orbital) or Attack Shape (Circle, Donut, Cross, X, Line); vanilla 1.7.3 provides its own attack/field indicators and target-mode guards
-- **Unlockables Profile Tab** - Profile screen tracks every challenge reward, all 67 secret Pokémon, all 7 secret maps, two hidden items, and the welcome gift with verified unlock conditions
+- **Save/Load Button Labels** - Quick labels for team save/load buttons; saved-team Pokémon/item sprite tooltips are provided by vanilla 1.8.0
+- **Attack Type/Shape Sorting** - Sort your box by Attack Type (AOE, Aura, Single, Orbital) or Attack Shape (Circle, Donut, Cross, X, Line); vanilla 1.8.0 provides its own attack/field indicators and target-mode guards
+- **Unlockables Profile Tab** - Profile screen tracks every challenge reward, all 84 secret Pokémon, all 8 secret maps, two hidden items, and the welcome gift with verified unlock conditions
 - **Live Profile Updates** - Profile stats refresh while the menu is open, including shiny enemy defeat tracking
 
 ### 🐛 Vanilla Bug Fixes
@@ -67,14 +68,14 @@ Endless waves, optional 10x speed, paused micromanagement, shiny improvements an
 - **Challenge Level Cap Fix** - Level cap no longer boosts low-level Pokemon instead of only capping high-level ones
 - **Shiny Ditto Fix** - Untransformed shiny Ditto now correctly displays its blue sprite
 - **Projectile Retargeting Fix** - Projectiles only retarget enemies within the firing tower's range
-- **Shell Bell & Clefairy Doll Compatibility Guard** - Preserves intended trigger behavior and stays aligned with vanilla 1.7.3 tracking
+- **Shell Bell & Clefairy Doll Compatibility Guard** - Preserves intended trigger behavior and stays aligned with vanilla 1.8.0 tracking
 
 ### ⚡ Performance Optimizations
 - **Delta Time Accuracy** - High-speed attacks process correctly at 5x/10x speed
 - **Squared Distance Checks** - Replaces expensive sqrt calculations in range detection, targeting, and aura checks
 - **High-Speed Game Loop** - Sub-step simulation and precomputed Snow Cloak candidates
 - **Sub-Step Draw Skipping** - Enemies only draw on the final sub-step, not every physics tick
-- **Power Recalculation** - Retains vanilla 1.7.3’s simulation-time throttling
+- **Vanilla Optimizations** - Retains simulation-time power throttling and 1.8.0’s orbital collision grid
 
 ---
 
@@ -92,7 +93,7 @@ A graphical save editor with full control over your game:
 
 ### Individual Pokemon
 - **Edit Level** - Set any level (1-9999+)
-- **Change Species** - Swap to any Pokemon in the complete 1.7.3 roster
+- **Change Species** - Swap to any Pokemon in the complete 1.8.0 roster
 - **Evolve / Devolve** - Advance or revert evolution
 - **Toggle Shiny** - Make any Pokemon shiny
 - **Add / Delete** - Manage roster
@@ -125,7 +126,7 @@ You can **re-run the installer at any time** to change your mod configuration:
 
 | Version | Platform | Game Compatibility | Download |
 |---------|----------|-------------------|----------|
-| **v1.7.3** (Latest) | Windows | PokePath TD 1.7.3 | [⬇️ Download](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.7.3) |
+| **v1.8.0** (Latest) | Windows | PokePath TD 1.8.0 | [⬇️ Download](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.8.0) |
 | v1.6.1 | Windows | PokePath TD 1.6.1 | [⬇️ Download](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.6.1) |
 | v1.5.9 | Windows | PokePath TD 1.5.9 | [⬇️ Download](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.5.9) |
 | v1.5.6 | Windows | PokePath TD 1.5.6 | [⬇️ Download](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.5.6) |
@@ -153,7 +154,7 @@ You can **re-run the installer at any time** to change your mod configuration:
 
 > **🔴 IMPORTANT:** When installing Python, **check the box that says "Add Python to PATH"** — without this, the mod will not detect Python!
 >
-> **⚠️ Python 3.14 Note:** If you're on mod version v1.4.1 or older, Python 3.14 is **not compatible**. Either update to the latest Windows release (v1.7.3) or use Python 3.12/3.13 instead.
+> **⚠️ Python 3.14 Note:** If you're on mod version v1.4.1 or older, Python 3.14 is **not compatible**. Either update to the latest Windows release (v1.8.0) or use Python 3.12/3.13 instead.
 >
 > To verify installation, open Command Prompt and run:
 > ```
@@ -209,11 +210,11 @@ You can **re-run the installer at any time** to change your mod configuration:
 
 > See `README.md` inside the Mac mod folder for detailed macOS instructions, save editor usage, and troubleshooting.
 
-## 📋 Release Notes (Windows v1.7.3)
+## 📋 Release Notes (Windows v1.8.0)
 
 - Added three secret Pokémon to Unlockables and the editor.
 - Updated official shiny art and held-item forms.
-- Preserved Mega loading, collection counters and combat changes from Windows 1.7.3.
+- Preserved Mega loading, collection counters and combat changes from Windows 1.8.0.
 
 ## ⚠️ Important Notes
 

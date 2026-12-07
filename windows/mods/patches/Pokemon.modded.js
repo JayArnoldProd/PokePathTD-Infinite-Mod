@@ -75,7 +75,7 @@ export class Pokemon {
 		this.trueDamageDealt = 0;
 
 		if (targetMode == undefined) {
-			if (this.attackType == 'area') this.targetMode = 'area';
+            if (this.attackType == 'area' || this.ability.id == 'dischargeRelay' || this.ability.id == 'dischargeRelayMega') this.targetMode = 'area';
 			if (this.attackType == 'bombardment') this.targetMode = 'bombardment';
 			// else if (
 			// 	this.ability.id == 'quadraShot' || this.ability.id == 'tripleShot' || this.ability.id == 'doubleShot' ||
@@ -91,7 +91,7 @@ export class Pokemon {
 			else this.targetMode = 'first';
 		} else this.targetMode = targetMode;
 		//if (this.ability.id == 'poisonDoubleShot') this.targetMode = 'available';
-		if (this.attackType == 'area') this.targetMode = 'area';
+        if (this.attackType == 'area' || this.ability.id == 'dischargeRelay' || this.ability.id == 'dischargeRelayMega') this.targetMode = 'area';
 		if (this.attackType == 'aura') this.targetMode = 'aura';
 		if (this.attackType == 'bombardment') this.targetMode = 'bombardment';
 
@@ -670,7 +670,7 @@ export class Pokemon {
 				pokeWhitItem.isDeployed &&
 				[
 					'silphScope', 'airBalloon', 'heavyDutyBoots', 'dampMulch', 'assaultVest', 'twistedSpoon',
-					'subwoofer', 'mitsuesCocktail', 'blimpKeys', 'pokeSkates'
+                    'subwoofer', 'mitsuesCocktail', 'blimpKeys', 'pokeSkates', 'escapeRope'
 				].includes(item?.id)
 			) {
 				playSound('pop0', 'ui')
@@ -789,6 +789,11 @@ export class Pokemon {
 			if (this.item.id === 'ringTarget' || this.id == 53) this.targetMode = 'random';
 			this.item = null;
 			this.updateItemFormSprite();
+
+            if (oldItemID === 'jadeOrb' && this.isDeployed && this.attackType === 'orbital') {
+                const tower = this.main?.area?.towers?.find(t => t.pokemon === this);
+                tower?.spawnOrbitales();
+            }
 
 			if (['roomService', 'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather'].includes(oldItemID)) {
 				this.main.area.checkWeather();

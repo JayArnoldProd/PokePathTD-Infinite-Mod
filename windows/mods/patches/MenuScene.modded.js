@@ -19,8 +19,19 @@ const OPTION = {
 
 const CREDITS = {
 	developer: {
-		label: ['Developers', 'Desarrolladores', 'Développeurs', 'Desenvolvedores', 'Sviluppatori', 'Entwickler', '開発者', '개발자', '开发者', 'Programiści'],
-		content: '<a href="https://x.com/khydra98" target="_blank" class="link-red">KHYDRA</a> <br> <a href="https://x.com/gaudesp" target="_blank" class="link-red">Nox</a> <br> Raguto'
+        label: [
+            `Developer`, // English
+            `Desarrollador`, // Spanish
+            `Développeur`, // French
+            `Desenvolvedor`, // Portuguese
+            `Sviluppatore`, // Italian
+            `Entwickler`, // German
+            `開発者`, // Japanese
+            `개발자`, // Korean
+            `开发者`, // Chinese
+            `Deweloper` // Polish
+        ],
+        content: '<a href="https://x.com/khydra98" target="_blank" class="link-red">KHYDRA</a> '
 	},
 	mapArtist: {
 		label: ['Map Artist', 'Artista de mapas', 'Artiste des cartes', 'Artista de mapas', 'Artista di mappe', 'Kartenkünstler', 'マップアーティスト', '지도 아티스트', '地图绘师', 'Twórca Map'],
@@ -39,7 +50,7 @@ const CREDITS = {
 			"贡献者",
 			"Współautorzy"
 		],
-		content: 'AncestralZ<br> Irec<br> Revy<br> Sokudo<br> Segmental <br> Artemis'
+        content: ' <a href="https://bsky.app/profile/elle-loves-hugs.bsky.social" target="_blank" class="link-red">NOELLE</a> <br> <a href="https://x.com/gaudesp" target="_blank" class="link-red">Nox</a> <br> Raguto'
 	},
 	balance: {
 		label: [
@@ -61,7 +72,7 @@ const CREDITS = {
 	},
 	testers: {
 		label: ['Testers', 'Testers', 'Testeurs', 'Testadores', 'Tester', 'Tester', 'テスター', '테스터', '测试员', 'Testerzy'],
-		content: '<a href="https://www.youtube.com/@KhytrayerDofus/videos" target="_blank" class="link-red">KHYTRAYER</a><br> SINGA <br> Juiz <br> Schmu <br> AmIBatman <br> Cipo'
+        content: '<a href="https://www.youtube.com/@KhytrayerDofus/videos" target="_blank" class="link-red">KHYTRAYER</a><br> SINGA <br> Juiz <br> Irec<br> Revy<br> Sokudo<br> Artemis<br>  Schmu <br> AmIBatman <br> Segmental <br> AncestralZ<br> Cipo'
 	},
 	traductions: {
 		title: ["translations", "traducciones", "traductions", "traduções", "traduzioni", "Übersetzungen", "翻訳", "번역", '翻译', 'tłumaczenia'],
@@ -104,14 +115,13 @@ const CREDITS = {
 				"社区Discord",
 				"Discord"
 			],
-			2: ['itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io']
+            //2: ['itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io', 'itch.io']
 		},
 		content: {
-			0: '<a href="https://pokepath.gg/en/play" target="_blank" class="link-red">PokePath.gg</a>',
+            0: '<a href="https://khydra98.itch.io/pokepath" target="_blank" class="link-red">khydra98</a>',
 			1: '<a href="https://discord.com/invite/PjuyEjGp7r" target="_blank" class="link-red">PokéPath TD</a>',
-			2: '<a href="https://khydra98.itch.io/pokepath" target="_blank" class="link-red">khydra98</a>'
+            //2: '<a href="https://khydra98.itch.io/pokepath" target="_blank" class="link-red">khydra98</a>'
 		}
-		
 	},
 	assets: {
 		title: ['Assets', 'Recursos', 'Ressources', 'Recursos', 'Risorse', 'Assets', 'アセット', '자산', '资源', 'Zasoby'],
@@ -601,11 +611,11 @@ export class MenuScene extends SectionScene {
 
 		this.officialWeb = this.createLabelValueRow(content);
 		this.officialDiscord = this.createLabelValueRow(content);
-		this.officialItchio = this.createLabelValueRow(content);
+        //this.officialItchio = this.createLabelValueRow(content);
 
 		this.officialWeb.content.innerHTML = CREDITS.official.content[0];
 		this.officialDiscord.content.innerHTML = CREDITS.official.content[1];
-		this.officialItchio.content.innerHTML = CREDITS.official.content[2];
+        //this.officialItchio.content.innerHTML = CREDITS.official.content[2];
 	}
 
 	renderSettings() {
@@ -729,7 +739,7 @@ export class MenuScene extends SectionScene {
 		this.redeemCodeMessage = new Element(content, { className: 'menu-scene-redeem-feedback' }).element;
 
 		this.deleteData = this.makeButton(content, 'menu-scene-delete-data', () => this.deleteScene.open());
-		this.copyPlayerCodeData = this.makeButton(content, 'menu-scene-copy-player-code', () => this.copyPlayerCode());
+        //this.copyPlayerCodeData = this.makeButton(content, 'menu-scene-copy-player-code', () => this.copyPlayerCode());
 		this.exportData = this.makeButton(content, 'menu-scene-export-data', () => {
 			if (isSaveExportDisabled()) return;
 			this.exportScene.open();
@@ -737,7 +747,7 @@ export class MenuScene extends SectionScene {
 		this.importData = this.makeButton(content, 'menu-scene-import-data stroke', () => this.importScene.open());
 		this.syncExportDataButtonState();
 
-		this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.7.3` }).element;
+        this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.8.0` }).element;
 	}
 
 	syncExportDataButtonState() {
@@ -767,14 +777,14 @@ export class MenuScene extends SectionScene {
 		this.developer = this.createLabelValueRow(content, true);
 		this.developer.content.innerHTML = CREDITS.developer.content;
 
-		this.mapArtist = this.createLabelValueRow(content);
-		this.mapArtist.content.innerHTML = CREDITS.mapArtist.content;
+        // this.mapArtist = this.createLabelValueRow(content);
+        // this.mapArtist.content.innerHTML = CREDITS.mapArtist.content;
+
+        this.contributors = this.createLabelValueRow(content, true);
+        this.contributors.content.innerHTML = CREDITS.contributors.content;
 
 		this.balance = this.createLabelValueRow(content, true);
 		this.balance.content.innerHTML = CREDITS.balance.content;
-
-		this.contributors = this.createLabelValueRow(content, true);
-		this.contributors.content.innerHTML = CREDITS.contributors.content;
 
 		this.testers = this.createLabelValueRow(content, true);
 		this.testers.content.innerHTML = CREDITS.testers.content;
@@ -816,7 +826,7 @@ export class MenuScene extends SectionScene {
 
 		this.officialWeb.label.innerHTML = CREDITS.official.label[0][this.main.lang].toUpperCase();
 		this.officialDiscord.label.innerHTML = CREDITS.official.label[1][this.main.lang].toUpperCase();
-		this.officialItchio.label.innerHTML = CREDITS.official.label[2][this.main.lang].toUpperCase();
+        //this.officialItchio.label.innerHTML = CREDITS.official.label[2][this.main.lang].toUpperCase();
 
 		this.languageRow.label.innerText = text.menu.settings.language[this.main.lang].toUpperCase();
 		this.languageRow.value.innerText = OPTION.language[this.main.lang].toUpperCase();
@@ -926,7 +936,7 @@ export class MenuScene extends SectionScene {
 		}
 
 		this.developer.label.innerHTML = CREDITS.developer.label[this.main.lang].toUpperCase();
-		this.mapArtist.label.innerHTML = CREDITS.mapArtist.label[this.main.lang].toUpperCase();
+        //this.mapArtist.label.innerHTML = CREDITS.mapArtist.label[this.main.lang].toUpperCase();
 		this.contributors.label.innerHTML = CREDITS.contributors.label[this.main.lang].toUpperCase();
 		this.balance.label.innerHTML = CREDITS.balance.label[this.main.lang].toUpperCase();
 		this.testers.label.innerHTML = CREDITS.testers.label[this.main.lang].toUpperCase();
@@ -946,7 +956,7 @@ export class MenuScene extends SectionScene {
 		this.deleteData.innerHTML = text.menu.data.delete[this.main.lang].toUpperCase();
 		this.exportData.innerHTML = text.menu.data.export[this.main.lang].toUpperCase();
 		this.importData.innerHTML = text.menu.data.import[this.main.lang].toUpperCase();
-		this.copyPlayerCodeData.innerHTML = text.menu.data.copyPlayerCode[this.main.lang].toUpperCase();
+        //this.copyPlayerCodeData.innerHTML = text.menu.data.copyPlayerCode[this.main.lang].toUpperCase();
 		this.syncExportDataButtonState();
 		this.validateRedeemButton.innerHTML = text.menu.data.validateRedeem[this.main.lang].toUpperCase();
 		this.redeemCodeInput.value.placeholder = text.menu.data.redeemCodePlaceholder[this.main.lang].toUpperCase();
@@ -1118,7 +1128,6 @@ export class MenuScene extends SectionScene {
 		}, 1200);
 	}
 
-
 	playerHasPokemon(pokemonKey) {
 	    const specie = pokemonData[pokemonKey];
 	    if (!specie) return false;
@@ -1195,7 +1204,7 @@ export class MenuScene extends SectionScene {
 
 		const featureId = resolvedFeature.featureId;
 		let playerCode = null;
-		if (featureRequiresPlayerCode(featureId)) {
+        if (featureRequiresPlayerCode(featureId, redeemCode)) {
 			playerCode = await this.main.player.getPlayerCode();
 			if (!playerCode) {
 				playSound('pop0', 'ui');

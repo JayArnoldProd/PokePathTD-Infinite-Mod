@@ -170,19 +170,22 @@ export class BoxScene extends SectionScene {
 	            ("orbital".includes(searchValue) && poke.attackType === 'orbital') ||
 	            ("aura".includes(searchValue) && poke.attackType === 'aura') ||
 	            ("beam".includes(searchValue) && ['vikavolt', 'tapuKoko', 'kyogre'].includes(poke.ability.id)) ||
-	            ("stun".includes(searchValue) && (([13, 72, 133, 136, 162, 204, 210, 183, 222, 192].includes(poke.id)) || ['vikavolt', 'tapuKoko', 'kyogre'].includes(poke.specie.key))) ||
-	            ("slow".includes(searchValue) && (([54, 64, 80, 128, 170, 195].includes(poke.id)) || ['grubbin', 'charjabug', 'kyogre', 'tapuFini', 'glalie', 'snorunt'].includes(poke.specie.key))) ||
+                ("stun".includes(searchValue) && (([13, 72, 133, 136, 162, 204, 210, 183, 222, 192, 284].includes(poke.id)) || ['vikavolt', 'tapuKoko', 'kyogre'].includes(poke.specie.key))) ||
+                ("slow".includes(searchValue) && (([54, 64, 80, 128, 170, 195, 219, 228, 276, 270, 273].includes(poke.id)) || ['grubbin', 'charjabug', 'tapuFini', 'glalie', 'snorunt'].includes(poke.specie.key))) ||
 	            ("ricochet".includes(searchValue) && ([72].includes(poke.id))) ||
-	            ("heal".includes(searchValue) && ([83, 103, 109, 231, 225, 207].includes(poke.id))) ||
+                ("heal".includes(searchValue) && ([83, 103, 109, 231, 225, 207, 272].includes(poke.id))) ||
 	            ("curse".includes(searchValue) && ([16, 180, 73].includes(poke.id))) ||
-	            ("burn".includes(searchValue) && ([0, 73, 74, 107, 120, 181, 197, 226, 228, 211, 214].includes(poke.id))) ||
+                ("burn".includes(searchValue) && ([0, 73, 74, 107, 120, 181, 197, 226, 228, 211, 214, 264, 278, 279, 285].includes(poke.id))) ||
 	            ("poison".includes(searchValue) && ([169, 196, 202, 6, 203, 222].includes(poke.id))) ||
 	            ("armor".includes(searchValue) && ([8, 151, 138].includes(poke.id))) ||
 	            ("splash".includes(searchValue) && ([54, 55, 109].includes(poke.id))) ||
+                ("wave".includes(searchValue) && ([170, 219, 195, 162, 225, 222].includes(poke.id))) ||
+                ("frisk".includes(searchValue) && ([209, 234, 248].includes(poke.id))) ||
+                ("fossil".includes(searchValue) && ([58, 59, 63, 64, 65, 66, 94, 140, 136, 151, 247].includes(poke.id))) ||
 	            (["sword", "soj"].includes(searchValue) && ([165, 175, 176, 233].includes(poke.id))) ||
 	            (["forces", "nature", "fon"].includes(searchValue) && ([220, 227, 230].includes(poke.id))) ||
 	            (["-+", "+-"].includes(searchValue) && (['minun', 'plusle'].includes(poke.specie.key))) ||
-	            (["ub", "ultra", "beast", "ultrabeast"].includes(searchValue) && (['stakataka', 'nihilego', 'pheromosa'].includes(poke.specie.key))) ||
+                (["ub", "ultra", "beast", "ultrabeast"].includes(searchValue) && (['stakataka', 'nihilego', 'pheromosa', 'kartana', 'blacephalon'].includes(poke.specie.key))) ||
 	            ("nightmare".includes(searchValue) && ([69, 91, 154].includes(poke.id))) ||
 	            ("iron thorns".includes(searchValue) && poke.id === 178) ||
 				("sandy shocks".includes(searchValue) && poke.id === 179) ||
@@ -203,7 +206,7 @@ export class BoxScene extends SectionScene {
 			const unit = this.units[i];
 			const poke = this.searchPokemon[i];
 			unit.classList.remove('is-selected');
-			unit.classList.remove('shape-circle', 'shape-donut', 'shape-cross', 'shape-x-shape', 'shape-v-shape', 'shape-star', 'shape-line', 'shape-stream', 'shape-cone', 'shape-sweep', 'shape-waves', 'shape-area', 'shape-aura', 'has-held-item');
+            unit.classList.remove('shape-circle', 'shape-donut', 'shape-cross', 'shape-x-shape', 'shape-v-shape', 'shape-star', 'shape-line', 'shape-stream', 'shape-cone', 'shape-sweep', 'shape-waves', 'shape-area', 'shape-aura', 'shape-bombardment', 'has-held-item');
 
 			if (poke) {
 				if (this.selected && poke === this.selected) unit.classList.add('is-selected');
@@ -217,9 +220,10 @@ export class BoxScene extends SectionScene {
 				this.units[i].shape.innerHTML = this.getBoxAttackShapeSymbol(poke);
 				this.units[i].shape.style.display = (this.main.indicatorShape) ? 'block' : 'none';
 				const abilityId = poke.ability?.id;
+                unit.classList.toggle('shape-bombardment', poke.attackType === 'bombardment');
 				unit.classList.toggle('shape-cone', ['icyWind', 'dazzlingGleam'].includes(abilityId));
 				unit.classList.toggle('shape-sweep', ['secretSword', 'intrepidSword'].includes(abilityId) || poke.specie?.key === 'samurottHisui');
-				unit.classList.toggle('shape-waves', ['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'charmedCharm', 'emptyLight'].includes(abilityId));
+                unit.classList.toggle('shape-waves', ['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight'].includes(abilityId));
 				unit.classList.toggle('shape-stream', poke.attackType === 'stream');
 				if (poke.rangeType === 'circle' && poke.attackType !== 'stream') {
 					switch(poke.attackType) {
@@ -1067,7 +1071,7 @@ export class BoxScene extends SectionScene {
 		const abilityId = pokemon?.ability?.id;
 		if (['icyWind', 'dazzlingGleam'].includes(abilityId)) return 'C';
 		if (['secretSword', 'intrepidSword'].includes(abilityId) || pokemon?.specie?.key === 'samurottHisui') return 'S';
-		if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'charmedCharm', 'emptyLight'].includes(abilityId)) return 'W';
+        if (['boomburst', 'liquidVoice', 'drumBeating', 'originPulse', 'originPulseMega', 'charmedCharm', 'emptyLight'].includes(abilityId)) return 'W';
 		if (pokemon?.attackType === 'area') return 'A';
 		if (pokemon?.attackType === 'aura') return '~';
 		if (pokemon?.attackType === 'bombardment') return 'B';
@@ -1093,8 +1097,8 @@ export class BoxScene extends SectionScene {
 
 	updateCollectionStats() {
 		this.main.checkShinyCount();
-		this.pokedexStats.innerText = `POKEDEX: ${this.main.player.stats.pokemonOwned}/${allPokemon.length-1}`;
-		this.shinyStats.innerText = `SHINYDEX: ${this.main.player.shinyAmount}/${allPokemon.length-1}`;
+        this.pokedexStats.innerText = `POKEDEX: ${this.main.player.stats.pokemonOwned}/${allPokemon.length}`;
+        this.shinyStats.innerText = `SHINYDEX: ${this.main.player.shinyAmount}/${allPokemon.length}`;
 	}
 
 	changeView() {

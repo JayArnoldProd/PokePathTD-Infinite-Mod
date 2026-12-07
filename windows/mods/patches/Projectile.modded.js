@@ -23,10 +23,15 @@ export class Projectile extends Sprite {
         this.isRicochet = isRicochet;
         this.extra = extra;
         this.specialEffect = false;
+        const isMeloettaProjectile = tower?.ability?.id === 'rhythmChange';
+        this.musicNote = projectile.musicNote === true || isMeloettaProjectile;
+        this.musicNoteColor = projectile.musicNoteColor ?? (isMeloettaProjectile ? '#68d36f' : '#9b6b43');
+        this.rhythmChangeMarkAfterHit = projectile.rhythmChangeMarkAfterHit ?? isMeloettaProjectile;
 
         this.power = projectile.power ?? 1;
         this.critical = tower?.critical ?? 0;
         this.ricochetsLeft = projectile.ricochetsLeft ?? 0;
+        this.chargeChain = projectile.chargeChain === true;
 
         this.markedForDeletion = false;
 
@@ -218,6 +223,23 @@ export class Projectile extends Sprite {
         }
     }
 
+    getOrbitalEnemyCandidates(area, x, y, radius) {
+        const candidates = this.orbitalEnemyCandidates || (this.orbitalEnemyCandidates = []);
+        if (area.collectOrbitalEnemyCandidates?.(x, y, radius, candidates)) return candidates;
+
+        candidates.length = 0;
+        for (const enemy of area.enemies) candidates.push(enemy);
+
+        if (this.tower?.ability?.id === 'shiftGear' && area.waveActive) {
+            for (const tower of area.towers) {
+                if (tower.ability?.id !== 'squishyToy') continue;
+                candidates.push(tower.getSquishyToyTarget());
+            }
+        }
+
+        return candidates;
+    }
+
     update(deltaTime = 1000 / 60, shouldDraw = true) {
         shouldDraw = shouldDraw && !this.tower?._skipDraw;
         const simDelta = deltaTime;
@@ -241,23 +263,14 @@ export class Projectile extends Sprite {
             const cx = this.tower.center.x;
             const cy = this.tower.center.y;
             const area = this.tower.main.area;
-            const enemies = area.enemies.slice();
-            if (
-                this.tower.ability?.id === 'shiftGear' &&
-                area.waveActive
-            ) {
-                for (const tower of area.towers) {
-                    if (tower.ability?.id !== 'squishyToy') continue;
-                    enemies.push(tower.getSquishyToyTarget());
-                }
-            }
 
             if (this.sacredFire) {
                 let target = null;
                 let minDistance = Infinity;
 
-                for (const enemy of enemies) {
-                    if (!enemy || enemy.hp <= 0 || enemy.invulnerable) continue;
+                for (const enemy of this.getOrbitalEnemyCandidates(area, cx, cy, this.tower.range)) {
+                    if (!enemy || (enemy.isSquishyToyTarget && this.tower?.ability?.id !== 'shiftGear')) continue;
+                    if (enemy.hp <= 0 || enemy.invulnerable) continue;
 
                     if (
                         enemy.invisible &&
@@ -347,8 +360,16 @@ export class Projectile extends Sprite {
                         this.center.y - (this.height || 16) / 2;
                 }
 
-                for (const enemy of enemies) {
-                    if (!enemy || enemy.hp <= 0 || enemy.invulnerable) continue;
+                const collisionRadius =
+                    (this.width || 16) / 2 + Math.max(8, area.orbitalEnemyGridMaxRadius ?? 0);
+                for (const enemy of this.getOrbitalEnemyCandidates(
+                    area,
+                    this.center.x,
+                    this.center.y,
+                    collisionRadius
+                )) {
+                    if (!enemy || (enemy.isSquishyToyTarget && this.tower?.ability?.id !== 'shiftGear')) continue;
+                    if (enemy.hp <= 0 || enemy.invulnerable) continue;
 
                     if (
                         enemy.invisible &&
@@ -421,8 +442,14 @@ export class Projectile extends Sprite {
                     y: this.position.y + (this.height ? this.height / 2 : 0)
                 };
 
-                for (const e of enemies) {
-                    if (!e || e.hp <= 0 || e.invulnerable) continue;
+                for (const e of this.getOrbitalEnemyCandidates(
+                    area,
+                    this.center.x,
+                    this.center.y,
+                    hitRadius
+                )) {
+                    if (!e || (e.isSquishyToyTarget && this.tower?.ability?.id !== 'shiftGear')) continue;
+                    if (e.hp <= 0 || e.invulnerable) continue;
 
                     if (this.tower?.ability?.id != 'hiddenPower') {
                         if (
@@ -463,7 +490,7 @@ export class Projectile extends Sprite {
                     let target = null;
                     let minDistance = 150;
 
-                    for (const e of enemies) {
+                    for (const e of this.getOrbitalEnemyCandidates(area, cx, cy, this.tower.range)) {
                         if (!e || e.hp <= 0 || e.invulnerable) continue;
 
                         if (
@@ -1307,6 +1334,10 @@ export class Projectile extends Sprite {
             this.drawSpiritShackle();
             return;
         }
+        if (this.musicNote) {
+            this.drawMusicNote();
+            return;
+        }
         if (!this.loaded) return;
 
         this.ctx.save();
@@ -1344,6 +1375,27 @@ export class Projectile extends Sprite {
             this.frames.current++;
             if (this.frames.current >= this.frames.max) this.frames.current = 0;
         }
+    }
+
+    drawMusicNote() {
+        const size = 20;
+        this.ctx.save();
+        this.ctx.globalAlpha *= this.tower?.getEffectOpacity?.('projectiles') ?? 1;
+        this.ctx.translate(
+            this.position.x + (this.width || size) / 2,
+            this.position.y + (this.height || size) / 2
+        );
+        this.ctx.font = `bold ${size}px Arial`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.lineWidth = 2;
+        this.ctx.shadowBlur = 8;
+        this.ctx.shadowColor = this.musicNoteColor;
+        this.ctx.strokeStyle = 'rgba(40, 14, 43, 0.9)';
+        this.ctx.fillStyle = this.musicNoteColor;
+        this.ctx.strokeText('♪', 0, 0);
+        this.ctx.fillText('♪', 0, 0);
+        this.ctx.restore();
     }
 
     drawSpiritShackle() {
@@ -1508,6 +1560,7 @@ export class Projectile extends Sprite {
             this.tower?.ability?.id == 'frisk' || 
             this.tower?.ability?.id == 'illuminate' || 
             this.tower?.ability?.id == 'illuminateBuff' || 
+            this.tower?.ability?.id == 'grimNeigh' ||
             this.tower?.ability?.id == 'vigilantFrisk'
         )) finalDamage += 175;
 
@@ -1583,7 +1636,7 @@ export class Projectile extends Sprite {
             finalDamage += Math.ceil(finalDamage * goldBonus);
         }
 
-        if (this.tower?.pokemon?.item?.id == 'sharpBeak' && this.tower?.tile.land == 4) {
+        if (this.tower?.pokemon?.item?.id == 'sharpBeak' && (this.tower?.tile.land == 4 || this.tower?.carriedBy == 'mountainPlatform')) {
             let dist = Math.sqrt(Math.pow(this.enemy.position.x - this.tower.position.x, 2) + Math.pow(this.enemy.position.y - this.tower.position.y, 2));
             let bonus = Math.min(1.5, Math.sqrt(this.tower.range / dist, 2));
 
@@ -1777,7 +1830,7 @@ export class Projectile extends Sprite {
             critical = 100;
         } else if (
             this.tower?.pokemon.ability.id == 'toughClawsDay' && 
-            (this.tower?.tile.land == 4 || (this.tower?.tile.land == 1 && this.tower?.pokemon?.item?.id == 'hikingKit')) ||
+            (this.tower?.tile.land == 4 || this.tower?.carriedBy == 'mountainPlatform' || (this.tower?.tile.land == 1 && this.tower?.pokemon?.item?.id == 'hikingKit')) ||
             ((this.tower?.tile.land == 3 || this.tower?.carriedBy == 'icePlatform') && this.tower?.pokemon?.item?.id == 'subwoofer')
         ) {
             finalDamage = Math.ceil(finalDamage * 1.5);
@@ -1790,7 +1843,7 @@ export class Projectile extends Sprite {
             critical = 100;
         } else if (
             this.tower?.pokemon.ability.id == 'toughClaws' && 
-            (this.tower?.tile.land == 4 || (this.tower?.tile.land == 1 && this.tower?.pokemon?.item?.id == 'hikingKit')) || 
+            (this.tower?.tile.land == 4 ||this.tower?.carriedBy == 'mountainPlatform' || (this.tower?.tile.land == 1 && this.tower?.pokemon?.item?.id == 'hikingKit')) ||
             ((this.tower?.tile.land == 3 || this.tower?.carriedBy == 'icePlatform') && this.tower?.pokemon?.item?.id == 'subwoofer')
         ) {
             finalDamage = Math.ceil(finalDamage * 1.5);
@@ -1819,7 +1872,7 @@ export class Projectile extends Sprite {
         }
 
         if (
-            this.tower.main.area.weather == 'heavyRain' && this.pokemon?.item?.id != 'safetyGoggles' &&
+            this.tower.main.area.weather == 'heavyRain' && this.tower?.pokemon?.item?.id != 'safetyGoggles' &&
             (this.tower?.tile.land == 3 || (this.tower?.tile.land == 1 && this.tower?.pokemon?.item?.id == 'squirtBottle') || this.tower?.carriedBy == 'icePlatform')
         ) {
             if (!this.tower.main.area.cloudNine) {
@@ -1871,11 +1924,19 @@ export class Projectile extends Sprite {
 
         if (this.tower?.ability?.id == 'flowerTrick' || this.tower?.ability?.id == 'armaldo') critical = Math.min(95, critical);
 
-        if ((Math.random() * 100) < critical && (this.tower?.pokemon?.item?.id != 'blueBandana' || this.tower?.ability?.id == 'contrary')) {
+        const criticalAuraActive = (this.tower?.main?.area?.enemies || []).some(enemy =>
+            enemy &&
+            enemy.hp > 0 &&
+            !enemy.dying &&
+            enemy.passive?.id === 'criticalAura'
+        );
+
+        if (!criticalAuraActive && (Math.random() * 100) < critical && (this.tower?.pokemon?.item?.id != 'blueBandana' || this.tower?.ability?.id == 'contrary')) {
             isCritical = true;
             let multiplier = (this.tower?.ability?.id === 'superCritical') ? 2.0 : 1.5;
             if (this.tower?.pokemon?.item?.id === 'leek') multiplier *= 2;
             if (this.tower.criticalDamageAura) multiplier *= 1.5;
+            multiplier *= (this.tower?.getChillingNeighCriticalDamageMultiplier?.() ?? 1);
             if (this.tower?.pokemon?.item?.id == 'clover') multiplier *= (this.tower?.ability?.id == 'simple') ? 2.625 : 1.5;
             if (this.tower?.main?.area?.weather == 'hail') {
                 if (this.tower?.main?.area?.iceBodyActivated && this.tower?.main?.area?.iceBody) multiplier *= 1.5;
@@ -1892,7 +1953,7 @@ export class Projectile extends Sprite {
         if (this.tower?.ability?.id === 'focus' || this.tower?.pokemon?.item?.id === 'focusBand') {
             let focusBoost = 0;
 
-            if (this.tower.lastTarget === this.enemy) {
+            if (this.tower.focusLastTarget === this.enemy) {
                 if (this.tower?.ability?.id === 'focus') {
                     focusBoost += 0.075
                 }
@@ -1904,7 +1965,7 @@ export class Projectile extends Sprite {
                 this.tower.damageBoost += focusBoost;
             } else {
                 this.tower.damageBoost = 0;
-                this.tower.lastTarget = this.enemy;
+                this.tower.focusLastTarget = this.enemy;
             }
 
             finalDamage = Math.ceil(finalDamage * (1+this.tower.damageBoost));  
@@ -1931,6 +1992,21 @@ export class Projectile extends Sprite {
         if (this.extra?.multPower) finalDamage = Math.ceil(finalDamage * this.extra?.multPower);
         finalDamage = this.tower?.getShadowClawDamage(this.enemy, finalDamage) ?? finalDamage;
         
+        let telepathySwapTarget = null;
+        if (this.tower?.ability?.id === 'telepathy') {
+            this.tower.main.area.swapEnemyPositions(this.enemy);
+        } else if (this.tower?.ability?.id === 'telepathyMega') {
+            telepathySwapTarget = this.tower.main.area.swapEnemyPositions(this.enemy, 'highestDurability');
+        }
+
+        const targetWasStunned = Boolean(this.enemy.stunned || this.enemy.statusEffects?.some(effect =>
+            effect.type === 'stun' && (effect.duration === undefined || effect.duration > 0)
+        ));
+        const targetWasBurned = this.enemy.statusEffects?.some(effect =>
+            effect.type === 'burn' && effect.duration !== 0
+        ) ?? false;
+        const previousEnemyHp = this.enemy.hp;
+        const previousEnemyArmor = this.enemy.armor;
         this.enemy.getDamaged(
             this.tower?.getDauntlessShieldDamage(this.enemy, finalDamage) ?? finalDamage,
             'physical',
@@ -1943,7 +2019,44 @@ export class Projectile extends Sprite {
             false,
             this.specialEffect
         );
+        if (telepathySwapTarget && telepathySwapTarget.hp > 0) {
+            telepathySwapTarget.getDamaged(
+                this.tower?.getDauntlessShieldDamage(telepathySwapTarget, finalDamage) ?? finalDamage,
+                'physical',
+                this.tower?.pokemon?.ability,
+                isCritical,
+                new Set(),
+                this.tower.pokemon,
+                this.tower,
+                false,
+                false,
+                this.specialEffect
+            );
+            this.tower?.registerDauntlessShieldHit();
+        }
+        const hitLanded = this.enemy.hp < previousEnemyHp || this.enemy.armor < previousEnemyArmor;
+        if (hitLanded && isCritical) this.tower?.registerAerochorroCritical();
+        if (hitLanded) this.tower?.registerConditionChargeHit(targetWasBurned, targetWasStunned);
+        if (
+            this.rhythmChangeMarkAfterHit &&
+            hitLanded
+        ) {
+            this.tower?.markMeloettaEnemy(this.enemy);
+        }
+        if (this.tower?.ability?.id === 'boltStrike' && hitLanded) {
+            this.tower.createBoltStrikeCurrent(this.enemy, finalDamage, isCritical, targetWasStunned);
+        }
+        if (this.tower?.ability?.id === 'blueFlare' && targetWasBurned && hitLanded) {
+            this.tower.consumeBlueFlareBurn(this.enemy);
+        }
+        if (this.tower?.ability?.id === 'smokeScreen') {
+            this.tower.createSmokeScreenCloud(this.enemy.center);
+        }
         this.tower?.registerDauntlessShieldHit();
+        if (this.chargeChain && ['charge', 'chargeMega'].includes(this.tower?.ability?.id)) {
+            const maxTargets = this.tower.ability.id === 'charge' ? 5 : Infinity;
+            this.applyChargeChain(finalDamage, isCritical, maxTargets);
+        }
         if (this.spiritShackleShot && !this.spiritShackleSplit) {
             this.spiritShackleSplit = true;
             if (!this.tower.main.mute[0]) playSound('hit4', 'effect');
@@ -2091,6 +2204,7 @@ export class Projectile extends Sprite {
         if (this.tower?.ability?.id === 'fireBlast' || (this.enemy.canBurn && (
             this.tower?.ability?.id === 'burn' || (this.tower?.ability?.id === 'flamethrower' && Math.random() < 0.1) || 
             this.tower?.ability?.id === 'magmaStorm' || 
+            this.tower?.ability?.id === 'blazeKick' ||
             this.tower?.ability?.id === 'burnSplash' || 
             this.tower?.ability?.id === 'burnRicochet' ||
             this.tower?.ability?.id === 'burnDoubleShot' || 
@@ -2171,7 +2285,7 @@ export class Projectile extends Sprite {
             }
         }
 
-        if (this.tower?.ability?.id === 'nightmare') {
+        if (['nightmare', 'spite'].includes(this.tower?.ability?.id)) {
             this.enemy.applyStatusEffect({ type: 'nightmare', damage: null, stacks: 1 }, this.tower.pokemon);
         }
 
@@ -2212,12 +2326,14 @@ export class Projectile extends Sprite {
                 this.tower?.pokemon?.item?.id == "maliciousArmor" ||
                 (isCritical && this.tower?.pokemon?.item?.id == "crunchies") || 
                 this.tower?.ability?.id === 'splash' ||  this.tower?.ability?.id === 'naturesJudgement' || this.tower?.ability?.id === 'auraSphere' || 
+                this.tower?.ability?.id === 'mistBall' || this.tower?.ability?.id === 'mistBallMega' ||
                 this.tower?.ability?.id === 'pollenPuff' || this.tower?.ability?.id === 'slowSplash' || this.tower?.ability?.id === 'hyperDrill' || 
                 this.tower?.ability?.id === 'burnSplash' || this.tower?.ability?.id === 'magmaStorm' || this.tower?.ability?.id === 'electroBall' ||
+                this.tower?.ability?.id === 'blazeKick' ||
                 this.tower?.ability?.id === 'armorBreakSplash' || this.tower?.ability?.id === 'autotomize' ||
                 this.tower?.ability?.id === 'synchronySplash' || this.tower?.ability?.id === 'fireBlast' ||
                 this.tower?.ability?.id ==='curseSplash' ||
-                this.tower?.ability?.id === 'armorCannon' ||
+                this.tower?.ability?.id === 'armorCannon' || this.tower?.ability?.id === 'smokeScreen' ||
                 this.trickOrTreat === 'splash' ||
                 this.tower?.pokemon?.item?.id == 'sprayduck' ||
                 this.tower?.lightningRodCharge === 10 || 
@@ -2250,7 +2366,7 @@ export class Projectile extends Sprite {
                             this.tower
                         );
                         this.tower?.registerDauntlessShieldHit();
-                        if (this.tower?.ability?.id === 'fireBlast' || (e.canBurn && (this.tower?.ability?.id === 'burnSplash' || this.tower?.ability?.id === 'magmaStorm'))) {
+                        if (this.tower?.ability?.id === 'fireBlast' || (e.canBurn && (this.tower?.ability?.id === 'burnSplash' || this.tower?.ability?.id === 'magmaStorm' || this.tower?.ability?.id === 'blazeKick'))) {
                             if (this.tower?.pokemon?.item?.id == 'magmaStone') e.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 20 }, this.tower.pokemon);
                             else if (this.tower?.pokemon?.item?.id == 'falmeOrb') e.applyStatusEffect({ type: 'burn', damagePercent: 0.0075, duration: 10 }, this.tower.pokemon);
                             else e.applyStatusEffect({ type: 'burn', damagePercent: 0.005, duration: 10 }, this.tower.pokemon);     
@@ -2372,9 +2488,10 @@ export class Projectile extends Sprite {
             this.tower?.ability?.id === 'burnSplash' || this.tower?.ability?.id === 'magmaStorm' || this.tower?.ability?.id === 'fireBlast' ||
             this.tower?.ability?.id === 'electroBall' || this.tower?.ability?.id === 'naturesJudgement' ||
             this.tower?.ability?.id === 'armorBreakSplash' ||
+            this.tower?.ability?.id === 'mistBall' || this.tower?.ability?.id === 'mistBallMega' ||
             this.tower?.ability?.id === 'synchronySplash' ||
             this.tower?.ability?.id === 'curseSplash' ||
-            this.tower?.ability?.id === 'armorCannon' ||
+            this.tower?.ability?.id === 'armorCannon' || this.tower?.ability?.id === 'smokeScreen' ||
             this.tower?.pokemon?.item?.id == 'sprayduck' ||
             this.trickOrTreat === 'splash' ||
             this.tower?.lightningRodCharge === 10 ||
@@ -2415,6 +2532,70 @@ export class Projectile extends Sprite {
         }
         this.markedForDeletion = true;
         return;
+    }
+
+    applyChargeChain(damage, isCritical, maxTargets = Infinity) {
+        const tower = this.tower;
+        const area = tower?.main?.area;
+        const canvas = tower?.main?.game?.canvas;
+        if (!area || !canvas || !this.enemy) return;
+
+        const revealInvisible = tower.revealInvisible || tower.targetMode === 'invisible';
+        const isOnScreen = enemy =>
+            enemy.position.x + enemy.width > 0 &&
+            enemy.position.x < canvas.width &&
+            enemy.position.y + enemy.height > 0 &&
+            enemy.position.y < canvas.height;
+        const chainHits = [this.enemy];
+
+        if (this.enemy.hp > 0 && this.enemy.canStun) {
+            this.enemy.applyStatusEffect({ type: 'stun', duration: 0.5 }, tower.pokemon);
+        }
+
+        while (chainHits.length < maxTargets) {
+            const from = chainHits[chainHits.length - 1];
+            let next = null;
+            let minDistance = Infinity;
+
+            for (const enemy of area.enemies) {
+                if (!enemy || enemy.hp <= 0 || enemy.dying || enemy.invulnerable || chainHits.includes(enemy)) continue;
+                if (enemy.invisible && !revealInvisible) continue;
+                if (!isOnScreen(enemy)) continue;
+
+                const distance = Math.hypot(enemy.center.x - from.center.x, enemy.center.y - from.center.y);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    next = enemy;
+                }
+            }
+
+            if (!next) break;
+
+            next.getDamaged(
+                tower.getDauntlessShieldDamage(next, damage) ?? damage,
+                'physical',
+                tower.pokemon.ability,
+                isCritical,
+                new Set(),
+                tower.pokemon,
+                tower
+            );
+            tower.registerDauntlessShieldHit();
+            if (next.hp > 0 && next.canStun) {
+                (this.tower?.pokemon?.item?.id == 'lightClay') ?
+                next.applyStatusEffect({ type: 'stun', duration: 0.55 }, tower.pokemon) :
+                next.applyStatusEffect({ type: 'stun', duration: 0.5 }, tower.pokemon);
+            }
+            chainHits.push(next);
+        }
+
+        if (chainHits.length > 1) {
+            tower.voltSurgeChains.push({
+                points: chainHits.map(enemy => ({ x: enemy.center.x, y: enemy.center.y })),
+                remaining: 320,
+                duration: 320
+            });
+        }
     }
 
     findClosestEnemy(fromEnemy, maxDist = 200) {

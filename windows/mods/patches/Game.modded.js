@@ -263,7 +263,7 @@ export class Game {
 	    const area = tower.pokemon?.bombardmentArea ?? 0;
 	    if (area <= 0) return;
 
-	    const isRockThrow = tower.ability?.id === 'rockThrow';
+        const isRectangularBombardment = ['rockThrow', 'dragonEnergy'].includes(tower.ability?.id);
 	    const color = tower.pokemon?.specie?.color || '#ffffff';
 
 	    const radius = area / 2;
@@ -274,6 +274,7 @@ export class Game {
 		    target.y - tower.center.y,
 		    target.x - tower.center.x
 		);
+        const zoneAngle = angle + (tower.ability?.id === 'dragonEnergy' ? 0 : Math.PI / 2);
 
 	    this.ctx.save();
 
@@ -283,10 +284,10 @@ export class Game {
 	    // Zona de impacto.
 	    this.ctx.globalAlpha = 0.2;
 
-	    if (isRockThrow) {
+        if (isRectangularBombardment) {
 		    this.ctx.save();
 		    this.ctx.translate(target.x, target.y);
-		    this.ctx.rotate(angle + (Math.PI / 2));
+            this.ctx.rotate(zoneAngle);
 
 		    this.ctx.fillRect(
 		        -zoneWidth / 2,
@@ -312,10 +313,10 @@ export class Game {
 		    this.ctx.globalAlpha = 0.95;
 		    this.ctx.lineWidth = 2;
 
-		    if (isRockThrow) {
+            if (isRectangularBombardment) {
 		    this.ctx.save();
 		    this.ctx.translate(target.x, target.y);
-		    this.ctx.rotate(angle + (Math.PI / 2));
+            this.ctx.rotate(zoneAngle);
 
 		    this.ctx.strokeRect(
 		        -zoneWidth / 2,
@@ -504,7 +505,10 @@ export class Game {
 
 		for (let step = 0; step < numSteps; step++) {
             const isLastStep = step === numSteps - 1;
-			this.main.area.towers.forEach(tower => {
+            this.syncDoubleTeamClones();
+            const activeTowers = [...this.main.area.towers, ...this.main.area.doubleTeamClones];
+
+            activeTowers.forEach(tower => {
 				if (tower.shadowTagZones?.length && isLastStep) tower.drawShadowTagZones();
 				if (tower.shadowTagExplosions?.length) tower.drawShadowTagExplosions(stepDelta);
 			});
@@ -522,7 +526,12 @@ export class Game {
                             enemy.position.y - 20 > this.canvas.height ||
                             enemy.position.y < -20
                         ) {
-							if (enemy.enemy.id === 'mew' && enemy.hp === enemy.hpMax && this.main.UI.tilesCountNum) {
+                            activeTowers.forEach(tower => {
+                                tower.rhythmChangeMarkedEnemies?.delete(enemy);
+                                tower.rhythmChangePendingVolleyEnemies?.delete(enemy);
+                            });
+
+                            if (enemy.enemy.id === 'mew' && enemy.hp === enemy.hpMax && this.main.UI.tilesCountNum) {
 								const towersNum = this.main.UI.tilesCountNum.reduce((count, n) => count + n, 0);
 								if (towersNum >= 3) enemy.power = 0;
 							}
@@ -535,10 +544,16 @@ export class Game {
 							}
 		                    playSound('hit2', 'effect');
 		                	this.main.area.hitsReceived++;
-		                    this.main.player.getDamaged(enemy.power);
+                            const eruptionBonus = enemy.passive?.id === 'eruption'
+                                ? Math.floor(Math.max(0, Math.min(enemy.hp / enemy.hpMax, 1)) * 10)
+                                : 0;
+                            this.main.player.getDamaged(enemy.power + eruptionBonus);
 		                    this.main.player.recordEnemyEscaped(enemy.enemy.id);
-		                    if (enemy.passive?.id === 'grimNeigh') {
+                            if (['grimNeigh', 'chillingNeigh'].includes(enemy.passive?.id)) {
 		                        // reinicia el recorrido en vez de eliminarlo: conserva vida y statusEffects
+                                if (enemy.passive.id === 'chillingNeigh') {
+                                    enemy.waypoints = this.main.area.selectWaypoints(enemy.enemy, true);
+                                }
 		                        enemy.waypointIndex = 0;
 		                        const startWp = enemy.waypoints[0];
 		                        enemy.position.x = startWp.x;
@@ -558,13 +573,72 @@ export class Game {
                 }
             }
 
-            const towersToUpdate = [...this.main.area.towers].sort((a, b) => {
+            const area = this.main.area;
+            const hasOrbitalProjectiles = activeTowers.some(tower =>
+                tower.projectiles?.some(projectile => projectile?.orbit && !projectile.markedForDeletion)
+            );
+            if (hasOrbitalProjectiles) area.rebuildOrbitalEnemyGrid();
+            else area.orbitalEnemyGridReady = false;
+
+            const towersToUpdate = [...activeTowers].sort((a, b) => {
+                if (a.isPassenger !== b.isPassenger) return a.isPassenger ? 1 : -1;
+
+
                 const aSpectrier = a.pokemon?.specie?.key === 'spectrier';
                 const bSpectrier = b.pokemon?.specie?.key === 'spectrier';
                 if (aSpectrier !== bSpectrier) return aSpectrier ? 1 : -1;
                 return a.position.y - b.position.y;
             });
+            const mountedCalyrexTowers = towersToUpdate.filter(tower =>
+                tower.isPassenger && tower.pokemon?.id === 185 &&
+                ['grimNeigh', 'chillingNeigh'].includes(tower.carriedBy)
+            );
+            for (const passengerTower of mountedCalyrexTowers) {
+                const passengerIndex = towersToUpdate.indexOf(passengerTower);
+                const carrierIndex = towersToUpdate.findIndex(tower =>
+                    !tower.isPassenger && tower.pokemon === passengerTower.tile?.tower
+                );
+                if (passengerIndex === -1 || carrierIndex === -1 || passengerIndex < carrierIndex) continue;
+
+                towersToUpdate.splice(passengerIndex, 1);
+                const updatedCarrierIndex = towersToUpdate.findIndex(tower =>
+                    !tower.isPassenger && tower.pokemon === passengerTower.tile?.tower
+                );
+                towersToUpdate.splice(updatedCarrierIndex, 0, passengerTower);
+            }
+
+
             towersToUpdate.forEach(tower => {
+                let carrierTower = null;
+                const hasWorkingSkates = tower.pokemon?.item?.id === 'pokeSkates' && tower.carriedBy !== 'escapeRope';
+                if (tower.isPassenger) {
+                    carrierTower = towersToUpdate.find(candidate => candidate.pokemon === tower.tile?.tower);
+                    if (carrierTower) {
+                        if (hasWorkingSkates && !tower.platformSkatesOffset) {
+                            tower.platformSkatesOffset = {
+                                x: tower.position.x - carrierTower.position.x,
+                                y: tower.position.y - carrierTower.position.y
+                            };
+                        }
+                        if (!hasWorkingSkates) {
+                            tower.platformSkatesOffset = null;
+                            tower.nudgeTransition = null;
+                        }
+                        const skateOffset = hasWorkingSkates
+                            ? tower.platformSkatesOffset
+                            : { x: 0, y: 0 };
+                        tower.position.x = carrierTower.position.x + skateOffset.x;
+                        tower.position.y = carrierTower.position.y + skateOffset.y;
+                        tower.x = tower.position.x;
+                        tower.y = tower.position.y;
+                        tower.center = {
+                            x: carrierTower.center.x + skateOffset.x,
+                            y: carrierTower.center.y + tower.passengerYOffset + skateOffset.y
+                        };
+                    }
+                }
+
+
                 let enemiesInRange = [];
                 if (!this.stopped) {
                     enemiesInRange = this.main.area.enemies.filter(enemy => {
@@ -595,6 +669,14 @@ export class Game {
                 tower._isFirstStep = (step === 0);
                 tower._snowCloakEnemies = snowCloakEnemies;
                 tower.update(enemiesInRange, stepDelta, isLastStep);
+
+                if (carrierTower && hasWorkingSkates) {
+                    tower.platformSkatesOffset = {
+                        x: tower.position.x - carrierTower.position.x,
+                        y: tower.position.y - carrierTower.position.y
+                    };
+                }
+
             });
 
             if (this.main.area && typeof this.main.area.updateSpikeZones === 'function') {
@@ -634,7 +716,7 @@ export class Game {
         }
 
         if (this.ranges) {
-			this.main.area.towers.forEach(tower => {
+            [...this.main.area.towers, ...this.main.area.doubleTeamClones].forEach(tower => {
 				if (tower) {
 					tower.tile.drawRange(tower.tile.computeEffectiveRange(tower), tower.rangeType, tower.innerRange, tower.ability, tower?.pokemon?.item, true);
 				}
@@ -786,7 +868,7 @@ export class Game {
 	        return;
 	    }
 
-	    if (newTile.tower?.ability?.id === 'grassPlatform' || newTile.tower?.ability?.id === 'mount' || newTile.tower?.ability?.id === 'grimNeigh' || newTile.tower?.ability?.id === 'rest' || newTile.tower?.ability?.id === 'icePlatform') {
+        if (newTile.isPassengerPlatform?.()) {
 	        if (newTile.passenger) {
 	            const oldPassenger = newTile.passenger;
 	            const movingUnit = this.deployingUnit;
@@ -816,11 +898,66 @@ export class Game {
 	    return this.main.area.towers.find(t => t.pokemon === pokemon);
 	}
 
+    syncDoubleTeamClones() {
+        const area = this.main.area;
+        area.doubleTeamClones ??= [];
+
+        const suicuneTower = area.towers.find(tower =>
+            !tower.isDoubleTeamClone &&
+            tower.ability?.id === 'doubleTeam' &&
+            tower.pokemon?.specie?.key === 'suicune' &&
+            tower.pokemon?.isDeployed
+        );
+        const emptyTiles = suicuneTower
+            ? area.placementTiles.filter(tile => !tile.tower && !tile.passenger)
+            : [];
+        const emptyTileSet = new Set(emptyTiles);
+
+        area.doubleTeamClones = area.doubleTeamClones.filter(clone => emptyTileSet.has(clone.tile));
+        const existingCloneTiles = new Set(area.doubleTeamClones.map(clone => clone.tile));
+
+        if (!suicuneTower) return;
+
+        for (const tile of emptyTiles) {
+            if (existingCloneTiles.has(tile)) continue;
+
+            const clone = new Tower(
+                this.main,
+                tile.position.x,
+                tile.position.y,
+                this.ctx,
+                suicuneTower.pokemon,
+                tile,
+                false,
+                true
+            );
+            clone.center = { ...tile.center };
+            area.doubleTeamClones.push(clone);
+        }
+
+        for (const clone of area.doubleTeamClones) {
+            clone.doubleTeamSource = suicuneTower;
+            clone.syncDoubleTeamSourceStats();
+            clone.targetMode = suicuneTower.targetMode;
+            clone.revealInvisible = suicuneTower.revealInvisible;
+            clone.sprite = suicuneTower.sprite;
+            clone.loaded = suicuneTower.loaded;
+            clone.width = suicuneTower.width;
+            clone.height = suicuneTower.height;
+            clone.frames.max = suicuneTower.frames.max;
+            clone.frames.rows = suicuneTower.frames.rows;
+            clone.frames.hold = suicuneTower.frames.hold;
+            clone.frames.current = suicuneTower.frames.current;
+            clone.frames.elapsed = suicuneTower.frames.elapsed;
+            clone.frames.direction = suicuneTower.frames.direction;
+        }
+    }
+
 	placeAsPassenger(tile, pokemon, mute = false) {
 	    if (!tile || !tile.tower) return false;
 	    if (!pokemon) return false;
 
-	    if (tile.tower?.ability?.id !== 'grassPlatform' && tile.tower?.ability?.id !== 'mount' && tile.tower?.ability?.id !== 'grimNeigh' && tile.tower?.ability?.id !== 'rest' && tile.tower?.ability?.id !== 'icePlatform') return false;
+        if (!tile.isPassengerPlatform?.()) return false;
 
 	    if (tile.passenger) return false;
 
@@ -841,12 +978,15 @@ export class Game {
 
 	    const passengerTower = new Tower(this.main, tile.position.x, tile.position.y, this.ctx, pokemon, tile);
 	    passengerTower.isPassenger = true;
-        passengerTower.carriedBy = tile.tower.ability.id;
+        passengerTower.carriedBy = tile.tower?.ability?.id === 'unburden' && tile.tower?.item?.id === 'escapeRope'
+            ? 'escapeRope'
+            : tile.tower.ability.id;
+        passengerTower.isWandering = false;
         passengerTower.castformTransform();
         passengerTower.center = { x: tile.position.x + tile.size/2, y: tile.position.y + tile.size/2 };
 
         this.main.area.towers.forEach(tower => {
-            if (tower.pokemon.id == tile.tower.id) tower.isMounted = true;
+            if (tower.pokemon === tile.tower) tower.isMounted = true;
         });
 
         this.main.area.towers = this.main.area.towers.filter(t => t.pokemon !== pokemon);
@@ -866,6 +1006,8 @@ export class Game {
         // UI count como torre normal
 		if (passengerTower.carriedBy === 'icePlatform') this.main.UI.tilesCountNum[2] = (this.main.UI.tilesCountNum[2] || 0) + 1;
 		else if (passengerTower.carriedBy === 'grassPlatform') this.main.UI.tilesCountNum[1] = (this.main.UI.tilesCountNum[1] || 0) + 1;
+         else if (passengerTower.carriedBy === 'mountainPlatform') this.main.UI.tilesCountNum[3] = (this.main.UI.tilesCountNum[3] || 0) + 1;
+
 		else this.main.UI.tilesCountNum[tile.land - 1] = (this.main.UI.tilesCountNum[tile.land - 1] || 0) + 1;
 
         this.main.area.recalculateAuras();
@@ -931,6 +1073,8 @@ export class Game {
 						tower.isMounted = false;
 						if (tower.ability.id === 'icePlatform') this.main.UI.tilesCountNum[2]--;
 						else if (tower.ability.id === 'grassPlatform') this.main.UI.tilesCountNum[1]--;
+                        else if (tower.ability.id === 'mountainPlatform') this.main.UI.tilesCountNum[3]--;
+
 						else this.main.UI.tilesCountNum[tile.land - 1]--;
 					}
 				});
@@ -959,6 +1103,10 @@ export class Game {
                     else if (tile.tower.ability.id === 'grassPlatform') {
                         if (!tile.tower.isPassenger) this.main.area.addTiles[1]--;
                         this.main.UI.tilesCountNum[1]--;
+                    }
+                    else if (tile.tower.ability.id === 'mountainPlatform') {
+                        if (!tile.tower.isPassenger) this.main.area.addTiles[3]--;
+                        this.main.UI.tilesCountNum[3]--;
 			    	}
 			    	else this.main.UI.tilesCountNum[tile.land - 1]--;
 
@@ -1198,14 +1346,23 @@ export class Game {
 		    return false;
 		};
 
+        const getPlacementTileAt = (x, y) => {
+            return this.main.area.placementTiles.find(tile =>
+                x > tile.position.x &&
+                x < tile.position.x + tile.size &&
+                y > tile.position.y &&
+                y < tile.position.y + tile.size
+            ) || null;
+        };
+
 	    this.canvas.addEventListener('mousemove', (event) => {
 
-	        this.mouse.x = event.offsetX;
-	        this.mouse.y = event.offsetY;
 	        this.mouse.clientX = event.clientX;
 			this.mouse.clientY = event.clientY;
 	        this.mouseCanvas.x = this._clientToCanvasX(event.clientX);
 			this.mouseCanvas.y = this._clientToCanvasY(event.clientY);
+            this.mouse.x = this.mouseCanvas.x;
+            this.mouse.y = this.mouseCanvas.y;
 
 	        if (this.isXL || this.isXLH) {
 			    const wrapperRect = this.canvasWrapper.getBoundingClientRect();
@@ -1217,20 +1374,7 @@ export class Game {
 	            const scaleY = Game.CANVAS_H / wrapperRect.height;
 	            this.mouseViewY = (event.clientY - wrapperRect.top) * scaleY;
 	        }
-	        this.activeTile = null;
-
-	        for (let i = 0; i < this.main.area.placementTiles.length; i++) {
-	            const tile = this.main.area.placementTiles[i];
-	            if (
-	                this.mouse.x > tile.position.x &&
-	                this.mouse.x < tile.position.x + tile.size &&
-	                this.mouse.y > tile.position.y &&
-	                this.mouse.y < tile.position.y + tile.size
-	            ) {
-	                this.activeTile = tile;
-	                break;
-	            }
-	        }
+            this.activeTile = getPlacementTileAt(this.mouseCanvas.x, this.mouseCanvas.y);
 	    });
 
 	    // Stop edge-pan when cursor leaves the canvas area
@@ -1263,15 +1407,15 @@ export class Game {
 				);
 
 				const area = pendingBomber.pokemon.bombardmentArea ?? 0;
-				const isRockThrow =
-				    pendingBomber.ability?.id === 'rockThrow';
+                const isRectangularBombardment =
+                    ['rockThrow', 'dragonEnergy'].includes(pendingBomber.ability?.id);
 
 				pendingBomber.bombardZone = {
 				    x: target.x,
 				    y: target.y,
 				    radius: area / 2,
-				    ...(isRockThrow
-				        ? { width: area * 2, height: area }
+                    ...(isRectangularBombardment
+                        ? { width: area * 5, height: area }
 				        : {})
 				};
 
@@ -1284,6 +1428,7 @@ export class Game {
 
 			const clickX = this._clientToCanvasX(event.clientX);
 			const clickY = this._clientToCanvasY(event.clientY);
+            this.activeTile = getPlacementTileAt(clickX, clickY);
 
 			if (!this.deployingUnit) {
 				const mimikyuSecretTower = this.main.area.towers.find(tower => {
@@ -1313,7 +1458,7 @@ export class Game {
 			}
 
 			const skateTower = this.main.area.towers.find(t => {
-			    if (t.pokemon?.item?.id !== 'pokeSkates') return false;
+                if (t.pokemon?.item?.id !== 'pokeSkates' || (t.isPassenger && t.carriedBy === 'escapeRope')) return false;
 			    const dx = clickX - t.center.x;
 			    const dy = clickY - t.center.y;
 			    const halfWidth = (t.width || t.tile?.size || 24) / 2;
@@ -1363,13 +1508,7 @@ export class Game {
 		            return;
 		        }
 
-		        if (
-		        	this.activeTile.tower?.ability?.id === 'grassPlatform' ||
-		        	this.activeTile.tower?.ability?.id === 'mount' ||
-		        	this.activeTile.tower?.ability?.id === 'grimNeigh' ||
-		        	this.activeTile.tower?.ability?.id === 'rest' ||
-		        	this.activeTile.tower?.ability?.id === 'icePlatform'
-		        ) {
+            if (this.activeTile.isPassengerPlatform?.()) {
 		            if (!this.activeTile.passenger) {
 		                this.deployingUnit = newPokemon;
 		                this.moveUnitToTile(this.activeTile);
@@ -1576,8 +1715,8 @@ export class Game {
 	        const rect = this.canvas.getBoundingClientRect();
 	        const scaleX = this.canvas.width / rect.width;
 	        const scaleY = this.canvas.height / rect.height;
-	        const canvasX = (e.clientX - rect.left) * scaleX;
-	        const canvasY = (e.clientY - rect.top) * scaleY;
+            const canvasX = this._clientToCanvasX(e.clientX);
+            const canvasY = this._clientToCanvasY(e.clientY);
 
 	        const tile = this.main.area.placementTiles.find(t =>
 	            canvasX > t.position.x &&
@@ -1703,12 +1842,7 @@ export class Game {
 			    const canvasX = this._clientToCanvasX(ev.clientX);
 			    const canvasY = this._clientToCanvasY(ev.clientY);
 
-			    const directTile = this.main.area.placementTiles.find(t =>
-			        canvasX > t.position.x &&
-			        canvasX < t.position.x + t.size &&
-			        canvasY > t.position.y &&
-			        canvasY < t.position.y + t.size
-			    );
+                const directTile = getPlacementTileAt(canvasX, canvasY);
 
 			    this.mouse.x = canvasX;
 			    this.mouse.y = canvasY;
@@ -1728,6 +1862,15 @@ export class Game {
 			};
 
 	        const onDraggingUp = (ev) => {
+                // El click sintetizado tras pointerup debe ser consumido por el listener
+                // de click; usa un timeout como respaldo si no se genera (p. ej. al
+                // soltar fuera del canvas).
+                if (ev.type === 'pointerup') {
+                    setTimeout(() => { this.mapDragging = false; }, 0);
+                } else {
+                    this.mapDragging = false;
+                }
+
 	            if (mapDrag.clone) mapDrag.clone.remove();
 	            window.removeEventListener('pointermove', onDraggingMove);
 	            window.removeEventListener('pointerup', onDraggingUp);
@@ -1736,12 +1879,7 @@ export class Game {
 	            const canvasX = this._clientToCanvasX(ev.clientX);
 	            const canvasY = this._clientToCanvasY(ev.clientY);
 
-	            const targetTile = this.main.area.placementTiles.find(t =>
-	                canvasX > t.position.x &&
-	                canvasX < t.position.x + t.size &&
-	                canvasY > t.position.y &&
-	                canvasY < t.position.y + t.size
-	            );
+                const targetTile = getPlacementTileAt(canvasX, canvasY);
 
 	            const pokemon = mapDrag.pokemon;
 
@@ -1798,13 +1936,7 @@ export class Game {
 	                            shouldEndDeploy = true;
 	                        }
 
-	                        else if (
-	                        	targetBase?.ability?.id === 'grassPlatform' ||
-	                        	targetBase?.ability?.id === 'mount' ||
-	                        	targetBase?.ability?.id === 'grimNeigh' ||
-	                        	targetBase?.ability?.id === 'rest' ||
-	                        	targetBase?.ability?.id === 'icePlatform'
-	                        ) {
+                            else if (targetTile.isPassengerPlatform?.()) {
 	                            this.deployingUnit = pokemon;
 	                            this.moveUnitToTile(targetTile);
 	                            shouldEndDeploy = true;
@@ -1859,7 +1991,6 @@ export class Game {
 	            this.activeTile = null;
 	            this.mouse.x = undefined;
 	            this.mouse.y = undefined;
-	            this.mapDragging = false;
 
 	            if (this.main && this.main.UI) this.main.UI.update();
 	            this.lastTime = 0;

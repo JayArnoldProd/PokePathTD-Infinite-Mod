@@ -60,7 +60,8 @@ export class MapScene extends SectionScene {
 	        32: 'marshadowCave',
 	        33: 'secretCastle',
 	        35: 'secretChess',
-	        46: 'halloween2026'
+            46: 'halloween2026',
+            55: 'christmas2026'
 	    };
 
 	    const key = secretMapKeysById[route.id];

@@ -1,5 +1,5 @@
 {
-  "gameVersion": "1.7.3",
+  "gameVersion": "1.8.0",
   "items": {
     "ringTarget": {
       "id": "ringTarget",
@@ -285,7 +285,8 @@
           "bitterBlade",
           "takeHeart",
           "seedFlare",
-          "soulHeartReactor"
+          "soulHeartReactor",
+          "oblivionWing"
         ]
       },
       "restriction": {
@@ -347,6 +348,8 @@
           "icicleSpear",
           "drumBeating",
           "icyWind",
+          "charge",
+          "chargeMega",
           "waterBubble",
           "zapCannon",
           "hyperDrill",
@@ -356,7 +359,10 @@
           "electroBall",
           "discharge",
           "originPulse",
-          "emptyLight"
+          "originPulseMega",
+          "emptyLight",
+          "dazzlingGleam",
+          "nobleRoar"
         ],
         "id": [
           64
@@ -520,8 +526,10 @@
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "charmedCharm",
-          "emptyLight"
+          "emptyLight",
+          "cut"
         ],
         "attackType": "aura"
       }
@@ -583,7 +591,8 @@
           144,
           173,
           180,
-          252
+          252,
+          260
         ]
       }
     },
@@ -700,7 +709,8 @@
           173
         ],
         "ability": [
-          "blizzard"
+          "blizzard",
+          "lunarBlessing"
         ]
       }
     },
@@ -1017,16 +1027,16 @@
       "isEquipable": true,
       "isRetirable": true,
       "description": [
-        "Increases damage dealt by 400%, but is reduced by half for each [ENEMY]enemy[/ENEMY] hit. Only for [SHAPE]area[/SHAPE] [POKEMON]POKÉMON[/POKEMON].",
-        "Aumenta el daño infligido un 400%, pero se reduce a la mitad por cada [ENEMY]enemigo[/ENEMY] golpeado. Solo para [POKEMON]POKÉMON[/POKEMON] de [SHAPE]área[/SHAPE].",
-        "Augmente les dégâts infligés de 400 %, mais ceux-ci sont réduits de moitié pour chaque [ENEMY]ennemi[/ENEMY] touché. Uniquement pour les [POKEMON]POKÉMON[/POKEMON] de [SHAPE]zone[/SHAPE].",
-        "Aumenta o dano causado em 400%, mas ele é reduzido pela metade para cada [ENEMY]inimigo[/ENEMY] atingido. Apenas para [POKEMON]POKÉMON[/POKEMON] de [SHAPE]área[/SHAPE].",
-        "Aumenta i danni inflitti del 400%, ma vengono dimezzati per ogni [ENEMY]nemico[/ENEMY] colpito. Solo per [POKEMON]POKÉMON[/POKEMON] ad [SHAPE]area[/SHAPE].",
-        "Erhöht den verursachten Schaden um 400 %, aber er wird für jeden getroffenen [ENEMY]Gegner[/ENEMY] halbiert. Nur für [SHAPE]Flächen[/SHAPE]-[POKEMON]POKÉMON[/POKEMON].",
-        "与えるダメージが400%増加するが、[ENEMY]敵[/ENEMY]に命中するたびに半減する。[SHAPE]範囲[/SHAPE]攻撃の[POKEMON]ポケモン[/POKEMON]専用。",
-        "가하는 피해가 400% 증가하지만, [ENEMY]적[/ENEMY]을 하나 명중할 때마다 절반으로 감소합니다. [SHAPE]범위[/SHAPE] [POKEMON]포켓몬[/POKEMON] 전용입니다.",
-        "造成的伤害增加400%，但每命中一个[ENEMY]敌人[/ENEMY]就会减半。仅限[SHAPE]范围[/SHAPE]攻击的[POKEMON]宝可梦[/POKEMON]。",
-        "Zwiększa zadawane obrażenia o 400%, ale są one zmniejszane o połowę za każdego trafionego [ENEMY]wroga[/ENEMY]. Tylko dla [POKEMON]POKÉMONÓW[/POKEMON] [SHAPE]obszarowych[/SHAPE]."
+        "Increases [POWER]power[/POWER] by 400%, but is reduced by half for each [ENEMY]enemy[/ENEMY] hit. Only for [SHAPE]area[/SHAPE] [POKEMON]POKÉMON[/POKEMON].",
+        "Aumenta el [POWER]poder[/POWER] un 400%, pero se reduce a la mitad por cada [ENEMY]enemigo[/ENEMY] golpeado. Solo para [POKEMON]POKÉMON[/POKEMON] de [SHAPE]área[/SHAPE].",
+        "Augmente la [POWER]puissance[/POWER] de 400 %, mais celle-ci est divisée par deux pour chaque [ENEMY]ennemi[/ENEMY] touché. Uniquement pour les [POKEMON]POKÉMON[/POKEMON] de [SHAPE]zone[/SHAPE].",
+        "Aumenta o [POWER]poder[/POWER] em 400%, mas ele é reduzido pela metade a cada [ENEMY]inimigo[/ENEMY] atingido. Apenas para [POKEMON]POKÉMON[/POKEMON] de [SHAPE]área[/SHAPE].",
+        "Aumenta la [POWER]potenza[/POWER] del 400%, ma viene dimezzata per ogni [ENEMY]nemico[/ENEMY] colpito. Solo per i [POKEMON]POKÉMON[/POKEMON] ad [SHAPE]area[/SHAPE].",
+        "Erhöht die [POWER]Stärke[/POWER] um 400 %, wird aber für jeden getroffenen [ENEMY]Gegner[/ENEMY] halbiert. Nur für [SHAPE]Flächen[/SHAPE]-[POKEMON]POKÉMON[/POKEMON].",
+        "[POWER]威力[/POWER]が400%上昇するが、[ENEMY]敵[/ENEMY]に命中するたびに半減する。[SHAPE]範囲[/SHAPE]攻撃を行う[POKEMON]ポケモン[/POKEMON]のみ対象。",
+        "[POWER]위력[/POWER]이 400% 증가하지만, [ENEMY]적[/ENEMY]을 맞힐 때마다 절반으로 감소합니다. [SHAPE]범위[/SHAPE] 공격을 하는 [POKEMON]포켓몬[/POKEMON]에게만 적용됩니다.",
+        "使[POWER]威力[/POWER]提升400%，但每击中一只[ENEMY]敌人[/ENEMY]就减半。仅适用于[SHAPE]范围[/SHAPE]攻击型[POKEMON]宝可梦[/POKEMON]。",
+        "Zwiększa [POWER]moc[/POWER] o 400%, ale zmniejsza się ona o połowę za każdego trafionego [ENEMY]wroga[/ENEMY]. Tylko dla [POKEMON]POKÉMONÓW[/POKEMON] atakujących na [SHAPE]obszar[/SHAPE]."
       ],
       "condition": {
         "attackType": "area"
@@ -1043,16 +1053,19 @@
           144,
           162,
           170,
-          173
+          173,
+          263
         ],
         "ability": [
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "boomburst",
           "liquidVoice",
           "charmedCharm",
           "emptyLight",
-          "precipiceBlades"
+          "precipiceBlades",
+          "precipiceBladesMega"
         ]
       }
     },
@@ -1326,7 +1339,11 @@
           "boomburst",
           "icicleSpear",
           "machBolt",
-          "triAttack"
+          "triAttack",
+          "charge",
+          "chargeMega",
+          "boltStrike",
+          "dischargeCoil"
         ]
       },
       "restriction": {
@@ -1586,7 +1603,8 @@
           "bitterBlade",
           "takeHeart",
           "seedFlare",
-          "soulHeartReactor"
+          "soulHeartReactor",
+          "oblivionWing"
         ]
       },
       "restriction": {
@@ -1696,6 +1714,7 @@
           "emptyLight",
           "toxic",
           "precipiceBlades",
+          "precipiceBladesMega",
           "burn",
           "flamethrower",
           "burnSplash",
@@ -1708,6 +1727,7 @@
           "fireLash",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "poison",
           "poisonDoubleShot",
           "direClaw",
@@ -1720,7 +1740,12 @@
           "triAttack",
           "electroBall",
           "burnRicochet",
-          "dazzlingGleam"
+          "dazzlingGleam",
+          "blazeKick",
+          "pyroBall",
+          "charge",
+          "chargeMega",
+          "nobleRoar"
         ],
         "id": [
           19,
@@ -1780,6 +1805,10 @@
           "icyWind",
           "spicySpray",
           "toxic",
+          "blazeKick",
+          "pyroBall",
+          "charge",
+          "chargeMega",
           "stunArea",
           "stunMono",
           "stunMonoNerf",
@@ -1807,7 +1836,8 @@
           "lavaPlume",
           "triAttack",
           "electroBall",
-          "burnRicochet"
+          "burnRicochet",
+          "nobleRoar"
         ],
         "id": [
           19,
@@ -1880,7 +1910,8 @@
           173,
           181,
           182,
-          235
+          235,
+          262
         ],
         "attackType": "aura",
         "ability": [
@@ -1889,7 +1920,9 @@
           "dazzlingGleam",
           "fireLash",
           "precipiceBlades",
-          "intrepidSword"
+          "precipiceBladesMega",
+          "intrepidSword",
+          "cut"
         ]
       }
     },
@@ -1996,6 +2029,7 @@
           "berserk",
           "fireLash",
           "precipiceBlades",
+          "precipiceBladesMega",
           "solarBeam",
           "hydroCannon",
           "zapCannon",
@@ -2010,11 +2044,15 @@
           "cryogenicCannon",
           "moongeistBeam",
           "shadowClaw",
+          "dischargeRelay",
+          "dischargeRelayMega",
+          "cut",
           "boomburst",
           "machBolt",
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "charmedCharm",
           "emptyLight"
         ]
@@ -2517,6 +2555,8 @@
           "curseDoubleShot",
           "icyWind",
           "spicySpray",
+          "pyroBall",
+          "dischargeRelayMega",
           "poisonDoubleShot",
           "quadraShotSand",
           "doubleShotSand",
@@ -2524,15 +2564,22 @@
           "bitterBlade",
           "whiteRay",
           "uTurn",
+          "blazeKick",
+          "dischargeRelay",
+          "cut",
           "boomburst",
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "emptyLight",
           "charmedCharm",
           "ceaselessEdge",
           "dazzlingGleam",
-          "fireLash"
+          "fireLash",
+          "rhythmChange",
+          "aerochorro",
+          "oblivionWing"
         ],
         "orbital": true,
         "id": [
@@ -2545,7 +2592,8 @@
           142,
           144,
           165,
-          173
+          173,
+          262
         ],
         "attackType": [
           "aura",
@@ -2746,14 +2794,17 @@
           "burnDoubleShot",
           "bitterBlade",
           "emptyLight",
+          "oblivionWing",
           "boomburst",
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "charmedCharm",
           "icyWind",
           "whiteRay",
-          "precipiceBlades"
+          "precipiceBlades",
+          "precipiceBladesMega"
         ],
         "attackType": "aura",
         "orbital": true,
@@ -3003,6 +3054,7 @@
           "drumBeating",
           "anchorShot",
           "originPulse",
+          "originPulseMega",
           "steelBeam",
           "steamEruption",
           "soulHeartReactor",
@@ -3015,8 +3067,10 @@
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "emptyLight",
-          "intrepidSword"
+          "intrepidSword",
+          "cut"
         ],
         "attackType": [
           "area",
@@ -3081,7 +3135,8 @@
           404,
           142,
           144,
-          173
+          173,
+          263
         ],
         "orbital": true,
         "attackType": "aura"
@@ -3228,11 +3283,14 @@
           "triAttack",
           "flameBody",
           "precipiceBlades",
+          "precipiceBladesMega",
           "steamEruption",
           "sacredFire",
           "volcanicKaboom",
           "spicySpray",
-          "burnRicochet"
+          "burnRicochet",
+          "blazeKick",
+          "pyroBall"
         ]
       },
       "restriction": {
@@ -3448,7 +3506,12 @@
           "psychoCut",
           "psychoCutMega",
           "uTurn",
-          "shadowClaw"
+          "shadowClaw",
+          "dischargeRelay",
+          "dischargeRelayMega",
+          "doubleTeam",
+          "rhythmChange",
+          "boltStrike"
         ],
         "attackType": "aura"
       }
@@ -3768,10 +3831,15 @@
           "fireLash",
           "steamEruption",
           "precipiceBlades",
+          "precipiceBladesMega",
           "sacredFire",
           "volcanicKaboom",
           "solarPower",
-          "burnRicochet"
+          "burnRicochet",
+          "blazeKick",
+          "pyroBall",
+          "blueFlare",
+          "magmaChamber"
         ]
       },
       "restriction": {
@@ -3869,7 +3937,11 @@
           111,
           142,
           173,
-          404
+          404,
+          259,
+          265,
+          282,
+          271
         ],
         "attackType": "aura"
       }
@@ -4022,7 +4094,10 @@
           "electroBall",
           "pollenPuff",
           "autotomize",
-          "auraSphere"
+          "auraSphere",
+          "mistBall",
+          "smokeScreen",
+          "mistBallMega"
         ]
       },
       "restriction": {
@@ -4081,7 +4156,10 @@
           "electroBall",
           "pollenPuff",
           "autotomize",
-          "auraSphere"
+          "auraSphere",
+          "mistBall",
+          "mistBallMega",
+          "smokeScreen"
         ]
       },
       "restriction": {
@@ -4174,14 +4252,18 @@
           "steelBeam",
           "signalBeam",
           "cryogenicCannon",
+          "pyroBall",
           "boomburst",
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "emptyLight",
           "soulHeartReactor",
           "burnRicochet",
-          "shadowClaw"
+          "shadowClaw",
+          "blazeKick",
+          "cut"
         ],
         "id": [
           19,
@@ -4255,6 +4337,7 @@
         ],
         "ability": [
           "machBolt",
+          "cut",
           "uTurn",
           "icyWind",
           "dazzlingGleam",
@@ -4262,6 +4345,7 @@
           "berserk",
           "fireLash",
           "precipiceBlades",
+          "precipiceBladesMega",
           "solarBeam",
           "hydroCannon",
           "zapCannon",
@@ -4279,6 +4363,7 @@
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "emptyLight",
           "shadowClaw",
           "intrepidSword"
@@ -4350,6 +4435,7 @@
           "berserk",
           "fireLash",
           "precipiceBlades",
+          "precipiceBladesMega",
           "machBolt",
           "shadowClaw",
           "intrepidSword",
@@ -4365,7 +4451,11 @@
           "psybeam",
           "signalBeam",
           "cryogenicCannon",
-          "moongeistBeam"
+          "moongeistBeam",
+          "dischargeRelay",
+          "dischargeRelayMega",
+          "doubleTeam",
+          "cut"
         ]
       }
     },
@@ -4793,6 +4883,7 @@
           "iceBeam",
           "machBolt",
           "originPulse",
+          "originPulseMega",
           "steelBeam",
           "steamEruption",
           "soulHeartReactor",
@@ -4807,7 +4898,11 @@
           "cryogenicCannon",
           "dazzlingGleam",
           "shadowClaw",
-          "intrepidSword"
+          "intrepidSword",
+          "sandsearStorm",
+          "dischargeRelay",
+          "dischargeRelayMega",
+          "cut"
         ],
         "attackType": "aura"
       }
@@ -5326,6 +5421,72 @@
       ],
       "amount": 1500000000
     },
+    "icerootCarrot": {
+      "id": "icerootCarrot",
+      "name": [
+        "Iceroot Carrot",
+        "Zanahoria Nívea",
+        "Carotte Gelée",
+        "Cenoura Gelada",
+        "Carota Algida",
+        "Polarkarotte",
+        "つめたいにんじん",
+        "차가운당근",
+        "冰萝卜",
+        "Iceroot Carrot"
+      ],
+      "tags": [],
+      "sprite": "./src/assets/images/items/iceroot-carrot.png",
+      "price": 0,
+      "tier": "luxury",
+      "isEquipable": false,
+      "description": [
+        "Grants [MONEY]$2,000,000,000[/MONEY] when obtained.",
+        "Otorga [MONEY]$2.000.000.000[/MONEY] al ser obtenida.",
+        "Donne [MONEY]2 000 000 000 $[/MONEY] lorsqu’il est obtenu.",
+        "Concede [MONEY]$2.000.000.000[/MONEY] ao ser obtido.",
+        "Concede [MONEY]2.000.000.000 $[/MONEY] quando ottenuto.",
+        "Gewährt [MONEY]$2.000.000.000[/MONEY] beim Erhalten.",
+        "入手時に[MONEY]2,000,000,000[/MONEY]ドルがもらえる。",
+        "획득 시 [MONEY]2,000,000,000$[/MONEY] 제공한다.",
+        "获得时可获得[MONEY]2,000,000,000$[/MONEY]。",
+        "Przyznaje [MONEY]2 000 000 000 $[/MONEY] po zdobyciu."
+      ],
+      "amount": 2000000000
+    },
+    "obsidian": {
+      "id": "obsidian",
+      "name": [
+        "Obsidian",
+        "Obsidiana",
+        "Obsidienne",
+        "Obsidiana",
+        "Ossidiana",
+        "Obsidian",
+        "黒曜石",
+        "흑요석",
+        "黑曜石",
+        "Obsydian"
+      ],
+      "tags": [],
+      "sprite": "./src/assets/images/items/dark.png",
+      "price": 0,
+      "tier": "luxury",
+      "isEquipable": false,
+      "description": [
+        "Grants [MONEY]$2,500,000,000[/MONEY] when obtained.",
+        "Otorga [MONEY]$2.500.000.000[/MONEY] al ser obtenida.",
+        "Donne [MONEY]2 500 000 000 $[/MONEY] lorsqu’il est obtenu.",
+        "Concede [MONEY]$2.500.000.000[/MONEY] ao ser obtido.",
+        "Concede [MONEY]2.500.000.000 $[/MONEY] quando ottenuto.",
+        "Gewährt [MONEY]$2.500.000.000[/MONEY] beim Erhalten.",
+        "入手時に[MONEY]2,500,000,000[/MONEY]ドルがもらえる。",
+        "획득 시 [MONEY]2,500,000,000$[/MONEY] 제공한다.",
+        "获得时可获得[MONEY]2,500,000,000$[/MONEY]。",
+        "Przyznaje [MONEY]2 500 000 000 $[/MONEY] po zdobyciu."
+      ],
+      "amount": 2500000000
+    },
     "flygonite": {
       "id": "flygonite",
       "name": [
@@ -5566,11 +5727,14 @@
           "triAttack",
           "flameBody",
           "precipiceBlades",
+          "precipiceBladesMega",
           "steamEruption",
           "sacredFire",
           "volcanicKaboom",
           "spicySpray",
-          "burnRicochet"
+          "burnRicochet",
+          "blazeKick",
+          "pyroBall"
         ]
       },
       "restriction": {
@@ -6456,8 +6620,16 @@
           "steamEruption",
           "sacredFire",
           "burnRicochet",
+          "blazeKick",
+          "pyroBall",
+          "charge",
+          "chargeMega",
           "volcanicKaboom",
-          "icyWind"
+          "icyWind",
+          "dischargeRelay",
+          "dischargeRelayMega",
+          "boltStrike",
+          "blueFlare"
         ],
         "attackType": [
           "area",
@@ -6867,6 +7039,9 @@
           "berserk",
           "fireLash",
           "precipiceBlades",
+          "precipiceBladesMega",
+          "boltStrike",
+          "aerochorro",
           "solarBeam",
           "hydroCannon",
           "zapCannon",
@@ -6879,11 +7054,16 @@
           "psybeam",
           "cryogenicCannon",
           "moongeistBeam",
+          "charge",
+          "chargeMega",
+          "dischargeRelay",
+          "dischargeRelayMega",
           "boomburst",
           "machBolt",
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "charmedCharm",
           "emptyLight",
           "shadowClaw"
@@ -6988,6 +7168,7 @@
           "liquidVoice",
           "drumBeating",
           "originPulse",
+          "originPulseMega",
           "charmedCharm",
           "emptyLight"
         ]
@@ -7045,7 +7226,8 @@
           "bitterBlade",
           "takeHeart",
           "seedFlare",
-          "soulHeartReactor"
+          "soulHeartReactor",
+          "oblivionWing"
         ]
       },
       "restriction": {
@@ -7773,7 +7955,9 @@
         "id": [
           143,
           192,
-          223
+          223,
+          281,
+          259
         ]
       }
     },
@@ -7818,7 +8002,9 @@
           "icePlatform",
           "mount",
           "rest",
-          "grimNeigh"
+          "grimNeigh",
+          "mountainPlatform",
+          "chillingNeigh"
         ],
         "attackType": "aura"
       },
@@ -7870,7 +8056,9 @@
           "icePlatform",
           "mount",
           "rest",
-          "grimNeigh"
+          "grimNeigh",
+          "mountainPlatform",
+          "chillingNeigh"
         ]
       },
       "restriction": {
@@ -7965,7 +8153,10 @@
           "grassPlatform",
           "icePlatform",
           "mount",
-          "rest"
+          "rest",
+          "grimNeigh",
+          "mountainPlatform",
+          "chillingNeigh"
         ]
       }
     },
@@ -8009,7 +8200,9 @@
           "icePlatform",
           "mount",
           "rest",
-          "grimNeigh"
+          "grimNeigh",
+          "mountainPlatform",
+          "chillingNeigh"
         ]
       },
       "restriction": {
@@ -8207,16 +8400,16 @@
       "isEquipable": true,
       "isRetirable": true,
       "description": [
-        "The [ABILITY]Triage ability[/ABILITY] now grants an additional +10% [SPEED]recharge time[/SPEED], but reduces the holder's [RANGE]range[/RANGE] by 20. Must be held by [POKEMON]Comfey[/POKEMON].",
-        "La [ABILITY]habilidad Primer Auxilio[/ABILITY] ahora otorga un +10% adicional al [SPEED]tiempo de recarga[/SPEED], pero reduce el [RANGE]alcance[/RANGE] del portador en 20. Debe ser equipada por [POKEMON]Comfey[/POKEMON].",
-        "La [ABILITY]capacité Médecin[/ABILITY] confère désormais +10 % supplémentaires au [SPEED]temps de recharge[/SPEED], mais réduit la [RANGE]portée[/RANGE] du porteur de 20. Doit être détenue par [POKEMON]Guérilande[/POKEMON].",
-        "A [ABILITY]habilidade Triagem[/ABILITY] agora concede +10% adicional ao [SPEED]tempo de recarga[/SPEED], mas reduz o [RANGE]alcance[/RANGE] do portador em 20. Deve ser segurada por [POKEMON]Comfey[/POKEMON].",
-        "L'[ABILITY]abilità Primacura[/ABILITY] ora concede un ulteriore +10% al [SPEED]tempo di ricarica[/SPEED], ma riduce la [RANGE]portata[/RANGE] di chi la possiede di 20. Deve essere posseduta da [POKEMON]Comfey[/POKEMON].",
-        "Die [ABILITY]Fähigkeit Heilwandel[/ABILITY] gewährt nun zusätzlich +10 % [SPEED]Aufladezeit[/SPEED], verringert jedoch die [RANGE]Reichweite[/RANGE] des Trägers um 20. Muss von [POKEMON]Comfey[/POKEMON] getragen werden.",
+        "The [ABILITY]Triage ability[/ABILITY] now grants an additional -10% [SPEED]recharge time[/SPEED], but reduces the holder's [RANGE]range[/RANGE] by 20. Must be held by [POKEMON]Comfey[/POKEMON].",
+        "La [ABILITY]habilidad Primer Auxilio[/ABILITY] ahora otorga un -10% adicional al [SPEED]tiempo de recarga[/SPEED], pero reduce el [RANGE]alcance[/RANGE] del portador en 20. Debe ser equipada por [POKEMON]Comfey[/POKEMON].",
+        "La [ABILITY]capacité Médecin[/ABILITY] confère désormais -10 % supplémentaires au [SPEED]temps de recharge[/SPEED], mais réduit la [RANGE]portée[/RANGE] du porteur de 20. Doit être détenue par [POKEMON]Guérilande[/POKEMON].",
+        "A [ABILITY]habilidade Triagem[/ABILITY] agora concede -10% adicional ao [SPEED]tempo de recarga[/SPEED], mas reduz o [RANGE]alcance[/RANGE] do portador em 20. Deve ser segurada por [POKEMON]Comfey[/POKEMON].",
+        "L'[ABILITY]abilità Primacura[/ABILITY] ora concede un ulteriore -10% al [SPEED]tempo di ricarica[/SPEED], ma riduce la [RANGE]portata[/RANGE] di chi la possiede di 20. Deve essere posseduta da [POKEMON]Comfey[/POKEMON].",
+        "Die [ABILITY]Fähigkeit Heilwandel[/ABILITY] gewährt nun zusätzlich -10 % [SPEED]Aufladezeit[/SPEED], verringert jedoch die [RANGE]Reichweite[/RANGE] des Trägers um 20. Muss von [POKEMON]Comfey[/POKEMON] getragen werden.",
         "[ABILITY]ヒーリングシフト[/ABILITY]は、[SPEED]再チャージ時間[/SPEED]をさらに10%増加させるが、所持者の[RANGE]射程[/RANGE]を20減少させるようになった。[POKEMON]キュワワー[/POKEMON]が持っている必要がある。",
         "[ABILITY]트리아지[/ABILITY] 특성은 이제 [SPEED]재충전 시간[/SPEED]을 추가로 10% 증가시키지만, 소지자의 [RANGE]사거리[/RANGE]를 20 감소시킵니다. [POKEMON]큐아링[/POKEMON]이 가지고 있어야 합니다.",
         "[ABILITY]先行治疗[/ABILITY]特性现在额外使[SPEED]重新充能时间[/SPEED]增加10%，但使持有者的[RANGE]攻击范围[/RANGE]降低20。必须由[POKEMON]花疗环环[/POKEMON]持有。",
-        "Zdolność [ABILITY]Triage[/ABILITY] zapewnia teraz dodatkowe +10% do [SPEED]czasu odnowienia[/SPEED], ale zmniejsza [RANGE]zasięg[/RANGE] posiadacza o 20. Musi być posiadana przez [POKEMON]Comfey[/POKEMON]."
+        "Zdolność [ABILITY]Triage[/ABILITY] zapewnia teraz dodatkowe -10% do [SPEED]czasu odnowienia[/SPEED], ale zmniejsza [RANGE]zasięg[/RANGE] posiadacza o 20. Musi być posiadana przez [POKEMON]Comfey[/POKEMON]."
       ],
       "condition": {
         "key": "comfey"
@@ -9025,7 +9218,7 @@
       "name": [
         "Chimechite",
         "Chimechita",
-        "Archéomite",
+        "Eokite",
         "Chimechite",
         "Chimechite",
         "Bronzongnit",
@@ -9360,6 +9553,649 @@
       ],
       "condition": {
         "key": "gengar"
+      }
+    },
+    "manectite": {
+      "id": "manectite",
+      "name": [
+        "Manectite",
+        "Manectricita",
+        "Élecsprintite",
+        "Manectita",
+        "Manectricite",
+        "Voltensonit",
+        "ライボルトナイト",
+        "썬더볼트나이트",
+        "雷电兽进化石",
+        "Manectite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/manectite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Tiny sparks race across its surface, and the air grows charged, like the moment before a storm... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Pequeñas chispas recorren su superficie y el aire se carga como antes de una tormenta... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "De minuscules étincelles courent à sa surface et l’air se charge, comme juste avant un orage... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Pequenas faíscas percorrem sua superfície, e o ar fica carregado, como instantes antes de uma tempestade... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Piccole scintille corrono sulla sua superficie e l’aria si carica, come un istante prima di un temporale... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Winzige Funken huschen über seine Oberfläche, und die Luft lädt sich auf wie kurz vor einem Gewitter... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "表面を小さな火花が走り、嵐の直前のように空気が張りつめている……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "표면 위로 작은 불꽃이 튀고, 폭풍이 오기 직전처럼 공기가 팽팽해집니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "微小的电火花掠过它的表面，空气也变得紧绷，仿佛暴风雨即将来临……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Drobne iskry przebiegają po jej powierzchni, a powietrze gęstnieje jak tuż przed burzą... Przepełnia ją [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "manectric"
+      }
+    },
+    "banettite": {
+      "id": "banettite",
+      "name": [
+        "Banettite",
+        "Banettita",
+        "Branettite",
+        "Banettita",
+        "Banettite",
+        "Banetteonit",
+        "ジュペッタナイト",
+        "다크펫나이트",
+        "诅咒娃娃进化石",
+        "Banettite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/banettite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Its patched fabric feels cold to the touch, yet something inside twists with a resentment that isn't its own... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "La tela remendada parece fría al tacto, pero algo en su interior se retuerce con un rencor que no es suyo... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Son tissu rapiécé est froid au toucher, mais quelque chose en elle se tord d’un ressentiment qui ne lui appartient pas... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Seu tecido remendado é frio ao toque, mas algo em seu interior se contorce com um rancor que não é seu... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Il suo tessuto rattoppato è freddo al tatto, ma qualcosa al suo interno si contorce per un rancore che non gli appartiene... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Sein geflickter Stoff fühlt sich kalt an, doch etwas in seinem Inneren windet sich vor einem Groll, der nicht sein eigener ist... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "つぎはぎの布は触れると冷たい。それなのに、中では自分のものではない恨みがうごめいている……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "기워진 천은 만지면 차갑지만, 그 안에서는 자신의 것이 아닌 원한이 꿈틀거립니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "它打着补丁的布料摸起来冰冷，但内部似乎有什么东西正被不属于它的怨恨所扭曲……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Połatany materiał jest zimny w dotyku, lecz coś w jego wnętrzu skręca się z urazy, która do niego nie należy... Przepełnia go [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "banette"
+      }
+    },
+    "medichamite": {
+      "id": "medichamite",
+      "name": [
+        "Medichamite",
+        "Medichamita",
+        "Charminite",
+        "Medichamita",
+        "Medichamite",
+        "Meditalisnit",
+        "チャーレムナイト",
+        "요가램나이트",
+        "恰雷姆进化石",
+        "Medichamite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/medichamite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "As you hold it, your breathing steadies and your mind grows quiet, as if you could hear a pulse beyond your senses... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Al sostenerla, tu respiración se acompasa y tu mente se aquieta, como si escucharas un pulso más allá de tus sentidos... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Quand tu la tiens, ta respiration se calme et ton esprit s’apaise, comme si tu percevais un pouls au-delà de tes sens... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Ao segurá-la, sua respiração se acalma e sua mente fica tranquila, como se você ouvisse um pulso além dos seus sentidos... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Tenendola in mano, il tuo respiro si fa regolare e la mente si calma, come se percepissi un battito oltre i tuoi sensi... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Während du es hältst, wird dein Atem ruhig und dein Geist still, als könntest du einen Puls jenseits deiner Sinne hören... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "手にすると呼吸が整い、心が静まる。五感を超えた鼓動が聞こえるようだ……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "손에 쥐면 호흡이 고르게 가라앉고 마음이 차분해집니다. 감각 너머의 맥박이 들리는 듯합니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "握住它时，你的呼吸逐渐平稳，心绪也安静下来，仿佛能听见超越感官的脉搏……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Gdy ją trzymasz, twój oddech się wyrównuje, a umysł uspokaja, jakbyś słyszał puls wykraczający poza zmysły... Przepełnia ją [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "medicham"
+      }
+    },
+    "eelektrossite": {
+      "id": "eelektrossite",
+      "name": [
+        "Eelektrossite",
+        "Eelektrossita",
+        "Ohmassacrite",
+        "Eelektrossita",
+        "Eelektrossite",
+        "Zapplarangnit",
+        "シビルドンナイト",
+        "저리더프나이트",
+        "麻麻鳗鱼王进化石",
+        "Eelektrossite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/eelektrossite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "An electric pulse runs through the stone at irregular intervals, as if something lurked beneath a dark surface... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Un pulso eléctrico recorre la piedra a intervalos irregulares, como si algo acechara bajo una superficie oscura... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Une impulsion électrique parcourt la pierre à intervalles irréguliers, comme si quelque chose rôdait sous une surface sombre... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Um pulso elétrico percorre a pedra em intervalos irregulares, como se algo espreitasse sob uma superfície escura... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Un impulso elettrico attraversa la pietra a intervalli irregolari, come se qualcosa si nascondesse sotto una superficie oscura... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "In unregelmäßigen Abständen durchzuckt ein elektrischer Impuls den Stein, als würde etwas unter einer dunklen Oberfläche lauern... Er ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "不規則な間隔で石に電気が走る。暗い水面の下に何かが潜んでいるかのようだ……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "불규칙한 간격으로 돌에 전류가 흐릅니다. 어두운 표면 아래 무언가가 숨어 있는 듯합니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "电流不规则地穿过石头，仿佛有什么东西潜伏在暗色水面之下……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Elektryczny impuls przebiega przez kamień w nieregularnych odstępach, jakby coś czaiło się pod ciemną powierzchnią... Przepełnia go [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "eelektross"
+      }
+    },
+    "latiasite": {
+      "id": "latiasite",
+      "name": [
+        "Latiasite",
+        "Latiasita",
+        "Latiasite",
+        "Latiasita",
+        "Latiasite",
+        "Latiasnit",
+        "ラティアスナイト",
+        "라티아스나이트",
+        "拉帝亚斯进化石",
+        "Latiasite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/latiasite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "The pink gem grows warm in your hand. For a moment, you sense a nearby presence watching you with curiosity... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "La gema rosada se entibia entre tus dedos. Por un instante, sientes una presencia cercana que te observa con curiosidad... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "La gemme rose se réchauffe dans ta main. L’espace d’un instant, tu sens une présence proche qui t’observe avec curiosité... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "A gema rosada se aquece na sua mão. Por um instante, você sente uma presença próxima observando você com curiosidade... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "La gemma rosa si scalda nella tua mano. Per un istante, avverti una presenza vicina che ti osserva con curiosità... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Der rosafarbene Edelstein wird in deiner Hand warm. Einen Moment lang spürst du eine nahe Präsenz, die dich neugierig beobachtet... Er ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "ピンク色の宝石が手の中で温かくなる。近くから興味深そうに見つめられている気配を、一瞬だけ感じる……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "분홍빛 보석이 손안에서 따뜻해집니다. 잠시 동안 가까운 곳에서 호기심 어린 시선으로 바라보는 기척이 느껴집니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "粉色的宝石在手中渐渐变暖。刹那间，你感觉到附近有个存在正好奇地注视着你……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Różowy klejnot ogrzewa się w dłoni. Przez chwilę czujesz, że ktoś w pobliżu przygląda ci się z ciekawością... Przepełnia go [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "latias"
+      }
+    },
+    "latiosite": {
+      "id": "latiosite",
+      "name": [
+        "Latiosite",
+        "Latiosita",
+        "Latiosite",
+        "Latiosita",
+        "Latiosite",
+        "Latiosnit",
+        "ラティオスナイト",
+        "라티오스나이트",
+        "拉帝欧斯进化石",
+        "Latiosite"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/latiosite.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Turned between your fingers, it leaves a blue trail and a feeling of lightness, as if the sky were just one leap away... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Al girarla entre los dedos, deja una estela azul y una sensación de ligereza, como si el cielo estuviera a un solo impulso... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Quand tu la fais tourner entre tes doigts, elle laisse une traînée bleue et une impression de légèreté, comme si le ciel n’était qu’à un bond... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Ao girá-la entre os dedos, ela deixa um rastro azul e uma sensação de leveza, como se o céu estivesse a um salto de distância... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Facendola ruotare tra le dita, lascia una scia blu e una sensazione di leggerezza, come se il cielo fosse a un solo slancio di distanza... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Drehst du es zwischen den Fingern, hinterlässt es eine blaue Spur und ein Gefühl der Leichtigkeit, als wäre der Himmel nur einen Sprung entfernt... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "指先で回すと青い光の軌跡が残り、空へひと跳びで届きそうな軽やかさを感じる……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "손가락 사이에서 돌리면 푸른 궤적이 남고 몸이 가벼워지는 듯합니다. 한 번 도약하면 하늘에 닿을 것만 같습니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "在指间转动时，它会留下蓝色的光痕，让你感到身轻如燕，仿佛只需一跃便能触及天空……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Obracany w palcach pozostawia błękitną smugę i daje poczucie lekkości, jakby niebo było na wyciągnięcie jednego skoku... Przepełnia go [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "latios"
+      }
+    },
+    "redOrb": {
+      "id": "redOrb",
+      "name": [
+        "Red Orb",
+        "Prisma Rojo",
+        "Gemme Rouge",
+        "Orbe Vermelho",
+        "Gemma rossa",
+        "Roter Edelstein",
+        "べにいろのたま",
+        "주홍구슬",
+        "朱红色宝珠",
+        "Czerwona Kula"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/red-orb.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Its red core pulses with deep warmth. With every beat, the ground beneath you seems to answer, as if the mountains were waking... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Su núcleo rojo palpita con un calor profundo. A cada latido, el suelo parece responder, como si las montañas despertaran... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Son cœur rouge bat d’une chaleur profonde. À chaque pulsation, le sol sous tes pieds semble répondre, comme si les montagnes s’éveillaient... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Seu núcleo vermelho pulsa com um calor profundo. A cada batida, o chão parece responder, como se as montanhas estivessem despertando... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Il suo nucleo rosso pulsa di un calore profondo. A ogni battito, il terreno sembra rispondere, come se le montagne si stessero risvegliando... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Sein roter Kern pulsiert mit tiefer Wärme. Mit jedem Schlag scheint der Boden unter dir zu antworten, als würden die Berge erwachen... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "赤い核が深い熱を帯びて脈打つ。一度脈打つたびに、山々が目覚めるかのように足元の大地が応える……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "붉은 핵이 깊은 열기를 품고 고동칩니다. 박동할 때마다 산이 깨어나는 듯 발밑의 대지가 응답합니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "它的红色核心散发着深沉的热量。每次搏动，脚下的大地仿佛都会回应，群山也像是即将苏醒……其中充满了[MEGA]无限能量[/MEGA]。",
+        "Jej czerwony rdzeń pulsuje głębokim ciepłem. Z każdym uderzeniem zdaje się odpowiadać ziemia pod twoimi stopami, jakby budziły się góry... Przepełnia ją [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "groudon"
+      }
+    },
+    "blueOrb": {
+      "id": "blueOrb",
+      "name": [
+        "Blue Orb",
+        "Prisma Azul",
+        "Gemme Bleue",
+        "Orbe Azul",
+        "Gemma blu",
+        "Blauer Edelstein",
+        "あいいろのたま",
+        "쪽빛구슬",
+        "靛蓝色宝珠",
+        "Niebieska Kula"
+      ],
+      "megaStone": true,
+      "megaPos": 0,
+      "tags": [],
+      "sprite": "./src/assets/images/items/blue-orb.png",
+      "price": 0,
+      "tier": "mega",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "A blue glow moves through it in waves. The sound of water seems to draw near, though there isn't a drop in sight... It's overflowing with [MEGA]Infinity Energy[/MEGA].",
+        "Un brillo azul recorre su interior en oleadas. El sonido del agua parece acercarse, aunque no haya una sola gota alrededor... Está rebosante de [MEGA]Energía Infinita[/MEGA].",
+        "Une lueur bleue ondule en son cœur. Le bruit de l’eau semble se rapprocher, bien qu’il n’y ait pas une seule goutte à l’horizon... Elle déborde d’[MEGA]Énergie Infinie[/MEGA].",
+        "Um brilho azul percorre seu interior em ondas. O som da água parece se aproximar, embora não haja uma única gota por perto... Está transbordando de [MEGA]Energia Infinita[/MEGA].",
+        "Un bagliore blu la attraversa come un’onda. Il suono dell’acqua sembra avvicinarsi, anche se non c’è una sola goccia nei dintorni... Trabocca di [MEGA]Energia Infinita[/MEGA].",
+        "Ein blaues Leuchten zieht in Wellen durch sein Inneres. Das Rauschen des Wassers scheint näher zu kommen, obwohl weit und breit kein Tropfen zu sehen ist... Es ist voller [MEGA]Unendlicher Energie[/MEGA].",
+        "青い光が波のように内部を巡る。水音が近づいてくるように聞こえるが、周りには一滴の水もない……。[MEGA]無限エネルギー[/MEGA]があふれている。",
+        "푸른 빛이 파도처럼 내부를 훑고 지나갑니다. 주변에 물 한 방울 없는데도 물소리가 가까워지는 듯합니다... [MEGA]무한 에너지[/MEGA]가 흘러넘칩니다.",
+        "蓝色光芒如波浪般流过它的内部。明明周围连一滴水都没有，水声却仿佛越来越近……其中充满了[MEGA]无限能量[/MEGA]。",
+        "W jej wnętrzu falami przesuwa się błękitna poświata. Zdaje się, że słychać coraz bliższy szum wody, choć w pobliżu nie ma ani kropli... Przepełnia ją [MEGA]Nieskończona Energia[/MEGA]."
+      ],
+      "condition": {
+        "key": "kyogre"
+      }
+    },
+    "escapeRope": {
+      "id": "escapeRope",
+      "name": [
+        "Escape Rope",
+        "Cuerda Huida",
+        "Corde Sortie",
+        "Corda de Fuga",
+        "Corda di Fuga",
+        "Fluchtseil",
+        "あなぬけのヒモ",
+        "동굴탈출로프",
+        "离洞绳",
+        "Lina Ucieczki"
+      ],
+      "tags": [
+        "utility"
+      ],
+      "sprite": "./src/assets/images/items/escape-rope.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": false,
+      "description": [
+        "[POKEMON]Drifblim[/POKEMON] can carry another [POKEMON]Pokémon[/POKEMON] above itself.",
+        "[POKEMON]Drifblim[/POKEMON] puede transportar a otro [POKEMON]Pokémon[/POKEMON] sobre sí mismo.",
+        "[POKEMON]Grodrive[/POKEMON] peut transporter un autre [POKEMON]Pokémon[/POKEMON] au-dessus de lui.",
+        "[POKEMON]Drifblim[/POKEMON] pode carregar outro [POKEMON]Pokémon[/POKEMON] acima de si.",
+        "[POKEMON]Drifblim[/POKEMON] può trasportare un altro [POKEMON]Pokémon[/POKEMON] sopra di sé.",
+        "[POKEMON]Drifzepeli[/POKEMON] kann ein weiteres [POKEMON]Pokémon[/POKEMON] über sich tragen.",
+        "[POKEMON]フワライド[/POKEMON]は自分の上に別の[POKEMON]ポケモン[/POKEMON]を乗せて運ぶことができる。",
+        "[POKEMON]둥실라이드[/POKEMON]는 자신의 위에 다른 [POKEMON]포켓몬[/POKEMON]을 태워 나를 수 있습니다.",
+        "[POKEMON]随风球[/POKEMON]可以在自己上方搭载另一只[POKEMON]宝可梦[/POKEMON]。",
+        "[POKEMON]Drifblim[/POKEMON] może przenosić innego [POKEMON]Pokémona[/POKEMON] nad sobą."
+      ],
+      "condition": {
+        "ability": [
+          "unburden"
+        ]
+      }
+    },
+    "catToy": {
+      "id": "catToy",
+      "name": [
+        "Cat Toy",
+        "Juguete para Gatos",
+        "Jouet pour Chat",
+        "Brinquedo para Gato",
+        "Giocattolo per Gatti",
+        "Katzenspielzeug",
+        "ねこのおもちゃ",
+        "고양이 장난감",
+        "猫咪玩具",
+        "Zabawka dla Kota"
+      ],
+      "tags": [
+        "utility"
+      ],
+      "sprite": "./src/assets/images/items/poke-toy.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Distracts [POKEMON]Mew[/POKEMON], making it hover around the first [POKEMON]Pokémon[/POKEMON] on the [TEAM]team[/TEAM]. [SHAKE]Pspsps[/SHAKE].",
+        "Distrae a [POKEMON]Mew[/POKEMON], haciendo que merodee sobre el primer [POKEMON]Pokémon[/POKEMON] del [TEAM]equipo[/TEAM]. [SHAKE]Pspsps[/SHAKE].",
+        "Distrait [POKEMON]Mew[/POKEMON], le faisant rôder au-dessus du premier [POKEMON]Pokémon[/POKEMON] de l'[TEAM]équipe[/TEAM]. [SHAKE]Pspsps[/SHAKE].",
+        "Distrai [POKEMON]Mew[/POKEMON], fazendo-o rondar acima do primeiro [POKEMON]Pokémon[/POKEMON] da [TEAM]equipe[/TEAM]. [SHAKE]Pspsps[/SHAKE].",
+        "Distrae [POKEMON]Mew[/POKEMON], facendolo gironzolare sopra il primo [POKEMON]Pokémon[/POKEMON] della [TEAM]squadra[/TEAM]. [SHAKE]Pspsps[/SHAKE].",
+        "Lenkt [POKEMON]Mew[/POKEMON] ab, sodass es über dem ersten [POKEMON]Pokémon[/POKEMON] im [TEAM]Team[/TEAM] umherschwebt. [SHAKE]Pspsps[/SHAKE].",
+        "[POKEMON]ミュウ[/POKEMON]の気をそらし、[TEAM]チーム[/TEAM]の先頭の[POKEMON]ポケモン[/POKEMON]の周りを漂わせる。[SHAKE]Pspsps[/SHAKE]。",
+        "[POKEMON]뮤[/POKEMON]의 주의를 끌어 [TEAM]팀[/TEAM]의 첫 번째 [POKEMON]포켓몬[/POKEMON] 주위를 맴돌게 합니다. [SHAKE]Pspsps[/SHAKE].",
+        "分散[POKEMON]梦幻[/POKEMON]的注意力，使其在[TEAM]队伍[/TEAM]中第一只[POKEMON]宝可梦[/POKEMON]周围徘徊。[SHAKE]Pspsps[/SHAKE]。",
+        "Rozprasza uwagę [POKEMON]Mew[/POKEMON], sprawiając, że krąży wokół pierwszego [POKEMON]Pokémona[/POKEMON] w [TEAM]drużynie[/TEAM]. [SHAKE]Pspsps[/SHAKE]."
+      ],
+      "condition": {
+        "key": [
+          "mew"
+        ]
+      }
+    },
+    "attackMint": {
+      "id": "attackMint",
+      "name": [
+        "Attack Mint",
+        "Menta de Ataque",
+        "Menthe Attaque",
+        "Menta de Ataque",
+        "Menta Attacco",
+        "Angriff-Minze",
+        "こうげきミント",
+        "공격민트",
+        "攻击薄荷",
+        "Mięta Ataku"
+      ],
+      "tags": [
+        "power"
+      ],
+      "sprite": "./src/assets/images/items/mint-attack.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Increases [POWER]power[/POWER] by 40% and reduces [CRITICAL]Critical Damage[/CRITICAL] by 100%.",
+        "Aumenta el [POWER]poder[/POWER] un 40% y reduce el [CRITICAL]daño crítico[/CRITICAL] un 100%.",
+        "Augmente la [POWER]puissance[/POWER] de 40 % et réduit les [CRITICAL]dégâts critiques[/CRITICAL] de 100 %.",
+        "Aumenta o [POWER]poder[/POWER] em 40% e reduz o [CRITICAL]dano crítico[/CRITICAL] em 100%.",
+        "Aumenta la [POWER]potenza[/POWER] del 40% e riduce i [CRITICAL]danni critici[/CRITICAL] del 100%.",
+        "Erhöht die [POWER]Stärke[/POWER] um 40 % und verringert den [CRITICAL]kritischen Schaden[/CRITICAL] um 100 %.",
+        "[POWER]威力[/POWER]が40%上昇し、[CRITICAL]急所ダメージ[/CRITICAL]が100%減少する。",
+        "[POWER]위력[/POWER]이 40% 증가하고 [CRITICAL]급소 피해량[/CRITICAL]이 100% 감소합니다.",
+        "[POWER]威力[/POWER]提高40%，[CRITICAL]暴击伤害[/CRITICAL]降低100%。",
+        "Zwiększa [POWER]moc[/POWER] o 40% i zmniejsza [CRITICAL]obrażenia krytyczne[/CRITICAL] o 100%."
+      ],
+      "restriction": {
+        "id": [
+          19,
+          70,
+          83,
+          101,
+          111,
+          404,
+          142,
+          144,
+          173
+        ],
+        "attackType": "aura"
+      }
+    },
+    "speedMint": {
+      "id": "speedMint",
+      "name": [
+        "Speed Mint",
+        "Menta de Velocidad",
+        "Menthe Vitesse",
+        "Menta de Velocidade",
+        "Menta Velocità",
+        "Initiative-Minze",
+        "すばやさミント",
+        "스피드민트",
+        "速度薄荷",
+        "Mięta Szybkości"
+      ],
+      "tags": [
+        "speed"
+      ],
+      "sprite": "./src/assets/images/items/mint-speed.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Reduces [SPEED]recharge time[/SPEED] by 30% and [RANGE]range[/RANGE] by 20%.",
+        "Reduce el [SPEED]tiempo de recarga[/SPEED] un 30% y el [RANGE]alcance[/RANGE] un 20%.",
+        "Réduit le [SPEED]temps de recharge[/SPEED] de 30 % et la [RANGE]portée[/RANGE] de 20 %.",
+        "Reduz o [SPEED]tempo de recarga[/SPEED] em 30% e o [RANGE]alcance[/RANGE] em 20%.",
+        "Riduce il [SPEED]tempo di ricarica[/SPEED] del 30% e la [RANGE]gittata[/RANGE] del 20%.",
+        "Verringert die [SPEED]Aufladezeit[/SPEED] um 30 % und die [RANGE]Reichweite[/RANGE] um 20 %.",
+        "[SPEED]リチャージ時間[/SPEED]が30%短縮し、[RANGE]射程[/RANGE]が20%減少する。",
+        "[SPEED]재충전 시간[/SPEED]이 30% 감소하고 [RANGE]사거리[/RANGE]가 20% 감소합니다.",
+        "[SPEED]充能时间[/SPEED]缩短30%，[RANGE]射程[/RANGE]缩短20%。",
+        "Skraca [SPEED]czas odnowienia[/SPEED] o 30% i zmniejsza [RANGE]zasięg[/RANGE] o 20%."
+      ],
+      "restriction": {
+        "id": [
+          19,
+          70,
+          83,
+          101,
+          111,
+          404,
+          142,
+          144,
+          173
+        ],
+        "orbital": true,
+        "attackType": "aura"
+      }
+    },
+    "jawFossil": {
+      "id": "jawFossil",
+      "name": [
+        "Jaw Fossil",
+        "Fósil Mandíbula",
+        "Fossile Mâchoire",
+        "Fóssil de Mandíbula",
+        "Fossilmascella",
+        "Kieferfossil",
+        "アゴのカセキ",
+        "턱화석",
+        "颚之化石",
+        "Skamielina Szczęki"
+      ],
+      "tags": [
+        "power"
+      ],
+      "sprite": "./src/assets/images/items/jaw.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Increases the [SHAPE]explosion area[/SHAPE] for each [POKEMON]Fossil Pokémon[/POKEMON] on the [TEAM]team[/TEAM]. Contains DNA from [POKEMON]Tyrantrum[/POKEMON].",
+        "Aumenta el [SHAPE]área de explosión[/SHAPE] por cada [POKEMON]Pokémon fósil[/POKEMON] en el [TEAM]equipo[/TEAM]. Contiene ADN de [POKEMON]Tyrantrum[/POKEMON].",
+        "Augmente la [SHAPE]zone d'explosion[/SHAPE] pour chaque [POKEMON]Pokémon fossile[/POKEMON] dans l'[TEAM]équipe[/TEAM]. Contient de l'ADN de [POKEMON]Ptyrantrum[/POKEMON].",
+        "Aumenta a [SHAPE]área de explosão[/SHAPE] para cada [POKEMON]Pokémon fóssil[/POKEMON] na [TEAM]equipe[/TEAM]. Contém DNA de [POKEMON]Tyrantrum[/POKEMON].",
+        "Aumenta l'[SHAPE]area di esplosione[/SHAPE] per ogni [POKEMON]Pokémon fossile[/POKEMON] nella [TEAM]squadra[/TEAM]. Contiene DNA di [POKEMON]Tyrantrum[/POKEMON].",
+        "Erhöht den [SHAPE]Explosionsbereich[/SHAPE] für jedes [POKEMON]Fossil-Pokémon[/POKEMON] im [TEAM]Team[/TEAM]. Enthält DNA von [POKEMON]Monargoras[/POKEMON].",
+        "[TEAM]チーム[/TEAM]にいる[POKEMON]化石ポケモン[/POKEMON]1匹につき、[SHAPE]爆発範囲[/SHAPE]が広がる。[POKEMON]ガチゴラス[/POKEMON]のDNAを含む。",
+        "[TEAM]팀[/TEAM]에 있는 [POKEMON]화석 포켓몬[/POKEMON] 한 마리당 [SHAPE]폭발 범위[/SHAPE]가 증가합니다. [POKEMON]견고라스[/POKEMON]의 DNA가 들어 있습니다.",
+        "[TEAM]队伍[/TEAM]中每有一只[POKEMON]化石宝可梦[/POKEMON]，[SHAPE]爆炸范围[/SHAPE]就会扩大。含有[POKEMON]怪颚龙[/POKEMON]的DNA。",
+        "Zwiększa [SHAPE]obszar wybuchu[/SHAPE] za każdego [POKEMON]kopalnego Pokémona[/POKEMON] w [TEAM]drużynie[/TEAM]. Zawiera DNA [POKEMON]Tyrantruma[/POKEMON]."
+      ],
+      "condition": {
+        "id": [
+          247
+        ]
+      }
+    },
+    "rootFossil": {
+      "id": "rootFossil",
+      "name": [
+        "Root Fossil",
+        "Fósil Raíz",
+        "Fossile Racine",
+        "Fóssil Raiz",
+        "Radifossile",
+        "Wurzelfossil",
+        "ねっこのカセキ",
+        "뿌리화석",
+        "根状化石",
+        "Skamielina Korzenia"
+      ],
+      "tags": [
+        "power"
+      ],
+      "sprite": "./src/assets/images/items/root.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Projectiles gain 1 [RICOCHET]ricochet[/RICOCHET] for every 3 [POKEMON]Fossil Pokémon[/POKEMON] on the [TEAM]team[/TEAM]. Contains DNA from [POKEMON]Cradily[/POKEMON].",
+        "Los proyectiles obtienen 1 [RICOCHET]rebote[/RICOCHET] por cada 3 [POKEMON]Pokémon fósiles[/POKEMON] en el [TEAM]equipo[/TEAM]. Contiene ADN de [POKEMON]Cradily[/POKEMON].",
+        "Les projectiles gagnent 1 [RICOCHET]ricochet[/RICOCHET] pour chaque groupe de 3 [POKEMON]Pokémon fossiles[/POKEMON] dans l'[TEAM]équipe[/TEAM]. Contient de l'ADN de [POKEMON]Vacilys[/POKEMON].",
+        "Os projéteis ganham 1 [RICOCHET]ricochete[/RICOCHET] a cada 3 [POKEMON]Pokémon fósseis[/POKEMON] na [TEAM]equipe[/TEAM]. Contém DNA de [POKEMON]Cradily[/POKEMON].",
+        "I proiettili ottengono 1 [RICOCHET]rimbalzo[/RICOCHET] ogni 3 [POKEMON]Pokémon fossili[/POKEMON] nella [TEAM]squadra[/TEAM]. Contiene DNA di [POKEMON]Cradily[/POKEMON].",
+        "Projektile erhalten 1 [RICOCHET]Abpraller[/RICOCHET] für jeweils 3 [POKEMON]Fossil-Pokémon[/POKEMON] im [TEAM]Team[/TEAM]. Enthält DNA von [POKEMON]Wielie[/POKEMON].",
+        "[TEAM]チーム[/TEAM]にいる[POKEMON]化石ポケモン[/POKEMON]3匹につき、[RICOCHET]跳弾[/RICOCHET]が1回増える。[POKEMON]ユレイドル[/POKEMON]のDNAを含む。",
+        "[TEAM]팀[/TEAM]에 있는 [POKEMON]화석 포켓몬[/POKEMON] 3마리당 [RICOCHET]도탄[/RICOCHET] 횟수가 1회 증가합니다. [POKEMON]릴리요[/POKEMON]의 DNA가 들어 있습니다.",
+        "[TEAM]队伍[/TEAM]中每有3只[POKEMON]化石宝可梦[/POKEMON]，[RICOCHET]弹射[/RICOCHET]次数就增加1次。含有[POKEMON]摇篮百合[/POKEMON]的DNA。",
+        "Pociski zyskują 1 [RICOCHET]rykoszet[/RICOCHET] za każde 3 [POKEMON]kopalne Pokémony[/POKEMON] w [TEAM]drużynie[/TEAM]. Zawiera DNA [POKEMON]Cradily'ego[/POKEMON]."
+      ],
+      "condition": {
+        "id": [
+          64
+        ]
+      }
+    },
+    "coverFossil": {
+      "id": "coverFossil",
+      "name": [
+        "Cover Fossil",
+        "Fósil Tapa",
+        "Fossile Plaque",
+        "Fóssil Capa",
+        "Fossiltappo",
+        "Schildfossil",
+        "ふたのカセキ",
+        "덮개화석",
+        "背盖化石",
+        "Skamielina Skorupy"
+      ],
+      "tags": [
+        "power"
+      ],
+      "sprite": "./src/assets/images/items/cover.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "Increases [POWER]Power[/POWER] by 80 for each [POKEMON]Fossil Pokémon[/POKEMON] on the [TEAM]team[/TEAM]. Contains DNA from [POKEMON]Carracosta[/POKEMON].",
+        "Aumenta el [POWER]poder[/POWER] en 80 por cada [POKEMON]Pokémon fósil[/POKEMON] en el [TEAM]equipo[/TEAM]. Contiene ADN de [POKEMON]Carracosta[/POKEMON].",
+        "Augmente la [POWER]puissance[/POWER] de 80 pour chaque [POKEMON]Pokémon fossile[/POKEMON] dans l'[TEAM]équipe[/TEAM]. Contient de l'ADN de [POKEMON]Mégapagos[/POKEMON].",
+        "Aumenta o [POWER]poder[/POWER] em 80 para cada [POKEMON]Pokémon fóssil[/POKEMON] na [TEAM]equipe[/TEAM]. Contém DNA de [POKEMON]Carracosta[/POKEMON].",
+        "Aumenta la [POWER]potenza[/POWER] di 80 per ogni [POKEMON]Pokémon fossile[/POKEMON] nella [TEAM]squadra[/TEAM]. Contiene DNA di [POKEMON]Carracosta[/POKEMON].",
+        "Erhöht die [POWER]Stärke[/POWER] um 80 für jedes [POKEMON]Fossil-Pokémon[/POKEMON] im [TEAM]Team[/TEAM]. Enthält DNA von [POKEMON]Karippas[/POKEMON].",
+        "[TEAM]チーム[/TEAM]にいる[POKEMON]化石ポケモン[/POKEMON]1匹につき、[POWER]威力[/POWER]が80上昇する。[POKEMON]アバゴーラ[/POKEMON]のDNAを含む。",
+        "[TEAM]팀[/TEAM]에 있는 [POKEMON]화석 포켓몬[/POKEMON] 한 마리당 [POWER]위력[/POWER]이 80 증가합니다. [POKEMON]늑골라[/POKEMON]의 DNA가 들어 있습니다.",
+        "[TEAM]队伍[/TEAM]中每有一只[POKEMON]化石宝可梦[/POKEMON]，[POWER]威力[/POWER]就增加80。含有[POKEMON]肋骨海龟[/POKEMON]的DNA。",
+        "Zwiększa [POWER]moc[/POWER] o 80 za każdego [POKEMON]kopalnego Pokémona[/POKEMON] w [TEAM]drużynie[/TEAM]. Zawiera DNA [POKEMON]Carracosty[/POKEMON]."
+      ],
+      "condition": {
+        "id": [
+          140
+        ]
+      }
+    },
+    "plumeFossil": {
+      "id": "plumeFossil",
+      "name": [
+        "Plume Fossil",
+        "Fósil Pluma",
+        "Fossile Plume",
+        "Fóssil Pena",
+        "Fossilpiuma",
+        "Federfossil",
+        "はねのカセキ",
+        "깃털화석",
+        "羽毛化石",
+        "Skamielina Pióra"
+      ],
+      "tags": [
+        "power"
+      ],
+      "sprite": "./src/assets/images/items/plume.png",
+      "price": 0,
+      "tier": "epic",
+      "isEquipable": true,
+      "isRetirable": true,
+      "description": [
+        "When its [ABILITY]ability[/ABILITY] is active, increases the [POWER]Power[/POWER] of all [POKEMON]Fossil Pokémon[/POKEMON] by 5%. Contains DNA from [POKEMON]Archeops[/POKEMON].",
+        "Cuando su [ABILITY]habilidad[/ABILITY] está activa, aumenta el [POWER]poder[/POWER] de todos los [POKEMON]Pokémon fósiles[/POKEMON] un 5%. Contiene ADN de [POKEMON]Archeops[/POKEMON].",
+        "Lorsque sa [ABILITY]capacité[/ABILITY] est active, augmente la [POWER]puissance[/POWER] de tous les [POKEMON]Pokémon fossiles[/POKEMON] de 5 %. Contient de l'ADN d'[POKEMON]Aéroptéryx[/POKEMON].",
+        "Quando sua [ABILITY]habilidade[/ABILITY] está ativa, aumenta o [POWER]poder[/POWER] de todos os [POKEMON]Pokémon fósseis[/POKEMON] em 5%. Contém DNA de [POKEMON]Archeops[/POKEMON].",
+        "Quando la sua [ABILITY]abilità[/ABILITY] è attiva, aumenta la [POWER]potenza[/POWER] di tutti i [POKEMON]Pokémon fossili[/POKEMON] del 5%. Contiene DNA di [POKEMON]Archeops[/POKEMON].",
+        "Wenn seine [ABILITY]Fähigkeit[/ABILITY] aktiv ist, erhöht sie die [POWER]Stärke[/POWER] aller [POKEMON]Fossil-Pokémon[/POKEMON] um 5 %. Enthält DNA von [POKEMON]Aeropteryx[/POKEMON].",
+        "自身の[ABILITY]特性[/ABILITY]が発動している間、すべての[POKEMON]化石ポケモン[/POKEMON]の[POWER]威力[/POWER]が5%上昇する。[POKEMON]アーケオス[/POKEMON]のDNAを含む。",
+        "자신의 [ABILITY]특성[/ABILITY]이 활성화되어 있는 동안 모든 [POKEMON]화석 포켓몬[/POKEMON]의 [POWER]위력[/POWER]이 5% 증가합니다. [POKEMON]아케오스[/POKEMON]의 DNA가 들어 있습니다.",
+        "自身的[ABILITY]特性[/ABILITY]生效时，所有[POKEMON]化石宝可梦[/POKEMON]的[POWER]威力[/POWER]提高5%。含有[POKEMON]始祖大鸟[/POKEMON]的DNA。",
+        "Gdy jego [ABILITY]zdolność[/ABILITY] jest aktywna, zwiększa [POWER]moc[/POWER] wszystkich [POKEMON]kopalnych Pokémonów[/POKEMON] o 5%. Zawiera DNA [POKEMON]Archeopsa[/POKEMON]."
+      ],
+      "condition": {
+        "id": [
+          94
+        ]
       }
     }
   }

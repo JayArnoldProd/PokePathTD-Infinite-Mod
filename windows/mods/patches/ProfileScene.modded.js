@@ -13,13 +13,15 @@ import { achievementReworkData } from '../data/achievementReworkData.js';
 
 
 const CHALLENGE_REWARD_RIBBON_COSTS = [2, 3, 5, 1];
-// Every obtainable secret line in the 1.7.3 pokemonData secretPokemon export.
+// Every obtainable secret line in the 1.8.0 pokemonData secretPokemon export.
 // Cacturne is represented by its unlock-time base form, Cacnea.
 const SECRET_POKEMON_KEYS = [
-	//achievements
+    // achievements
 	'shaymin', 'celebi', 'lunala', 'zapdos', 'moltres', 'articuno', 'regirock', 'groudon', 'hooh', 'registeel', 'regice', 'regigigas', 
 	'kyogre', 'thundurus', 'tapuFini', 'nihilego', 'tapuKoko', 'tapuBulu', 'tapuLele', 'keldeo', 'heatran', 'landorus', 'volcanion', 'pheromosa', 
 	'cobalion', 'stakataka', 'tornadus', 'magearna', 'diancie', 'terrakion', 'zamazenta', 'zacian', 'virizion',
+    'latios', 'latias', 'meloetta', 'cresselia', 'solgaleo', 'regidrago', 'regieleki', 'reshiram', 'suicune', 'lugia',
+    'kartana', 'xerneas', 'blacephalon', 'entei', 'zekrom', 'yveltal',
 
 	'shedinja', 'gholdengo', 'unown',
 
@@ -28,9 +30,9 @@ const SECRET_POKEMON_KEYS = [
 	'chatot', 'luvdisc', 'tyrunt', 'mimikyu',
 	'corsolaGalar', 'sneaselHisui', 'samurottHisui', 'sandshrewAlola', 'wooper', 'minior', 'mew',
 
-	'pumpkaboo', 'spectrier', 
+    'pumpkaboo', 'spectrier', 'glastrier',
 	// codes
-	'ironThorns', 'sandyShocks', 'ironBundle', 'flutterMane','missingNo',
+    'ironThorns', 'sandyShocks', 'ironBundle', 'flutterMane', 'missingNo',
 ];
 
 const PROFILE_STAT_FALLBACK_TEXT = {
@@ -204,7 +206,7 @@ export class ProfileScene extends SectionScene {
 			this.achievement[i] = new Element(this.achievementsContainer, { className: 'profile-scene-achievement' }).element;
 		}
 
-		const achievementOrder = Array.from({ length: 39 }, (_, i) => i);
+        const achievementOrder = Array.from({ length: achievementReworkData.length }, (_, i) => i);
 
 		const index38 = achievementOrder.indexOf(38);
 		const index21 = achievementOrder.indexOf(21);
@@ -992,7 +994,7 @@ export class ProfileScene extends SectionScene {
 				order: 10320,
 				name: localized(pokemonData.sandyShocks?.name, lang),
 				lockedName: getProfileUnlockableText('hiddenName', lang, '???'),
-				unlockText: getProfileUnlockableText('redeemSecretCodeFromMenu', lang, 'Redeem a secret code from the Menu'),
+                unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'PARADOX_P1'}),
 				icon: pokemonData.sandyShocks?.sprite?.base,
 				secretLevel: 'normal',
 				isUnlocked: () => this.hasPokemonKey('sandyShocks') || !!this.main.player?.hasRedeemedReward?.('sandyShocks'),
@@ -1002,7 +1004,7 @@ export class ProfileScene extends SectionScene {
 				order: 10330,
 				name: localized(pokemonData.ironThorns?.name, lang),
 				lockedName: getProfileUnlockableText('hiddenName', lang, '???'),
-				unlockText: getProfileUnlockableText('redeemSecretCodeFromMenu', lang, 'Redeem a secret code from the Menu'),
+                unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'PARADOX_F1'}),
 				icon: pokemonData.ironThorns?.sprite?.base,
 				secretLevel: 'normal',
 				isUnlocked: () => this.hasPokemonKey('ironThorns') || !!this.main.player?.hasRedeemedReward?.('ironThorns'),
@@ -1101,9 +1103,9 @@ export class ProfileScene extends SectionScene {
             isUnlocked: () => !!this.main.player?.secrets?.mimikyu || this.hasPokemonKey('mimikyu'),
         });
 
-        entries.push({id: 'secret-iron-bundle', order: 10429, name: localized(pokemonData.ironBundle.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: getProfileUnlockableText('solveWebPuzzle', lang), icon: pokemonData.ironBundle.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.hasRedeemedReward?.('ironBundle') || this.hasPokemonKey('ironBundle') });
+        entries.push({id: 'secret-iron-bundle', order: 10429, name: localized(pokemonData.ironBundle.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'PARADOX_F2'}), icon: pokemonData.ironBundle.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.hasRedeemedReward?.('ironBundle') || this.hasPokemonKey('ironBundle') });
 
-        entries.push({id: 'secret-flutter-mane', order: 10430, name: localized(pokemonData.flutterMane.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: getProfileUnlockableText('solveWebPuzzle', lang), icon: pokemonData.flutterMane.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.hasRedeemedReward?.('flutterMane') || this.hasPokemonKey('flutterMane') });
+        entries.push({id: 'secret-flutter-mane', order: 10430, name: localized(pokemonData.flutterMane.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'PARADOX_P2'}), icon: pokemonData.flutterMane.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.hasRedeemedReward?.('flutterMane') || this.hasPokemonKey('flutterMane') });
 
         entries.push({id: 'secret-pumpkaboo', order: 10431, name: localized(pokemonData.pumpkaboo.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'BOOPKABOO'}), icon: pokemonData.pumpkaboo.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.hasRedeemedReward?.('pumpkaboo') || this.hasPokemonKey('pumpkaboo') });
 
@@ -1121,6 +1123,24 @@ export class ProfileScene extends SectionScene {
 
         entries.push({id: 'secret-item-gengarite', order: 10510, name: localized(itemData.gengarite.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: formatTemplate(getProfileUnlockableText('findHiddenItem', lang), {route: this.getRouteName(6)}), icon: itemData.gengarite.sprite, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secretItems?.gengarite});
 
+        entries.push({id: 'secret-latios', order: 10471, name: localized(pokemonData.latios.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('latios', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'latios')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[31]?.status)}), icon: pokemonData.latios.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.latios || this.hasPokemonKey('latios') });
+        entries.push({id: 'secret-latias', order: 10471, name: localized(pokemonData.latias.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('latios', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'latios')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[31]?.status)}), icon: pokemonData.latias.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.latios || this.hasPokemonKey('latias') });
+        entries.push({id: 'secret-meloetta', order: 10473, name: localized(pokemonData.meloetta.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('meloetta', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'meloetta')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[33]?.status)}), icon: pokemonData.meloetta.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.meloetta || this.hasPokemonKey('meloetta') });
+        entries.push({id: 'secret-cresselia', order: 10474, name: localized(pokemonData.cresselia.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: achievementRequirement(34, '') + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[34]?.status)}), icon: pokemonData.cresselia.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.cresselia || this.hasPokemonKey('cresselia') });
+        entries.push({id: 'secret-solgaleo', order: 10475, name: localized(pokemonData.solgaleo.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: achievementRequirement(35, '') + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[35]?.status)}), icon: pokemonData.solgaleo.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.solgaleo || this.hasPokemonKey('solgaleo') });
+        entries.push({id: 'secret-regidrago', order: 10476, name: localized(pokemonData.regidrago.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: achievementRequirement(36, '') + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[36]?.status)}), icon: pokemonData.regidrago.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.regidrago || this.hasPokemonKey('regidrago') });
+        entries.push({id: 'secret-regieleki', order: 10477, name: localized(pokemonData.regieleki.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('regieleki', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'regieleki')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[37]?.status)}), icon: pokemonData.regieleki.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.regieleki || this.hasPokemonKey('regieleki') });
+        entries.push({id: 'secret-reshiram', order: 10479, name: localized(pokemonData.reshiram.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: achievementRequirement(39, '') + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[39]?.status)}), icon: pokemonData.reshiram.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.reshiram || this.hasPokemonKey('reshiram') });
+        entries.push({id: 'secret-suicune', order: 10480, name: localized(pokemonData.suicune.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('suicune', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'suicune')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[40]?.status)}), icon: pokemonData.suicune.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.suicune || this.hasPokemonKey('suicune') });
+        entries.push({id: 'secret-lugia', order: 10481, name: localized(pokemonData.lugia.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('lugia', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'lugia')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[41]?.status)}), icon: pokemonData.lugia.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.lugia || this.hasPokemonKey('lugia') });
+        entries.push({id: 'secret-kartana', order: 10482, name: localized(pokemonData.kartana.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('kartana', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'kartana')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[42]?.status)}), icon: pokemonData.kartana.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.kartana || this.hasPokemonKey('kartana') });
+        entries.push({id: 'secret-xerneas', order: 10483, name: localized(pokemonData.xerneas.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('xerneas', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'xerneas')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[43]?.status)}), icon: pokemonData.xerneas.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.xerneas || this.hasPokemonKey('xerneas') });
+        entries.push({id: 'secret-blacephalon', order: 10484, name: localized(pokemonData.blacephalon.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('blacephalon', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'blacephalon')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[44]?.status)}), icon: pokemonData.blacephalon.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.blacephalon || this.hasPokemonKey('blacephalon') });
+        entries.push({id: 'secret-entei', order: 10485, name: localized(pokemonData.entei.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('entei', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'entei')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[45]?.status)}), icon: pokemonData.entei.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.entei || this.hasPokemonKey('entei') });
+        entries.push({id: 'secret-zekrom', order: 10486, name: localized(pokemonData.zekrom.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('zekrom', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'zekrom')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[46]?.status)}), icon: pokemonData.zekrom.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.zekrom || this.hasPokemonKey('zekrom') });
+        entries.push({id: 'secret-yveltal', order: 10487, name: localized(pokemonData.yveltal.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('yveltal', this.getRouteName(Object.values(routeData).find(route => !route.isSecret && route.waves?.[100]?.preview?.[0]?.id === 'yveltal')?.id)) + ' ' + getProfileUnlockableText('achievementReward', lang) + ' ' + formatTemplate(getProfileUnlockableText('achievementState', lang), {count: Number(!!this.main.player?.achievementsRework?.[47]?.status)}), icon: pokemonData.yveltal.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.yveltal || this.hasPokemonKey('yveltal') });
+        entries.push({id: 'secret-glastrier', order: 10499, name: localized(pokemonData.glastrier.name, lang), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: defeatPokemonInMap('glastrier', this.getRouteName(55)), icon: pokemonData.glastrier.sprite.base, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secrets?.glastrier || this.hasPokemonKey('glastrier') });
+        entries.push({id: 'secret-christmas-2026', order: 10501, name: this.getRouteName(55), lockedName: getProfileUnlockableText('hiddenName', lang), unlockText: formatTemplate(getProfileUnlockableText('redeemNamedCode', lang), {code: 'CHRISTMAS_2026'}), icon: routeData[55].background, secretLevel: 'normal', isUnlocked: () => !!this.main.player?.secretMaps?.christmas2026});
 		return entries.sort((a, b) => a.order - b.order);
 	}
 
@@ -1208,7 +1228,7 @@ export class ProfileScene extends SectionScene {
 		this.stats[8].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.wavesCompleted, this.main.lang)}`;
 		this.stats[9].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.highestHit, this.main.lang)}`;
 		this.stats[10].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.defeatedEnemies, this.main.lang)}`;
-		this.stats[11].value.innerText = `${this.main.player.enemyDefeatedAmount}/345`;
+        this.stats[11].value.innerText = `${this.main.player.enemyDefeatedAmount}/382`;
 		this.stats[12].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.appliedStuns, this.main.lang)}`;
 		this.stats[13].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.appliedSlows, this.main.lang)}`;
 		this.stats[14].value.innerText = `${this.main.utility.numberDot(this.main.player.stats.appliedBurns, this.main.lang)}`;

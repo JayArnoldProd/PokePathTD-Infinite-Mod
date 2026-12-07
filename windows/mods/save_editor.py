@@ -175,7 +175,7 @@ def _load_route_options():
     text = ROUTE_DATA_FILE.read_text(encoding='utf-8')
     pattern = re.compile(
         r"id\s*:\s*(\d+)\s*,\s*order\s*:\s*(\d+)\s*,"
-        r"(?:(?!\bid\s*:).)*?name\s*:\s*\[\s*(['\"])((?:\\.|(?!\3).)*)\3",
+        r"(?:(?!\bid\s*:).)*?name\s*:\s*\[\s*(['\"`])((?:\\.|(?!\3).)*)\3",
         re.DOTALL,
     )
     found = {}

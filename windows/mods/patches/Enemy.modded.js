@@ -3,10 +3,12 @@ import { playSound } from '../../file/audio.js';
 import { enemyData } from '../data/enemyData.js';
 
 const BURN_ABILITIES = [
-	'burn', 'flamethrower', 'burnSplash', 'magmaStorm', 'burnDoubleShot', 'flameWheel', 'drought', 'willOWisp', 'triAttack',
-	'lavaPlume', 'fireLash', 'steamEruption', 'precipiceBlades', 'sacredFire', 'volcanicKaboom', 'spicySpray', 'fireBlast', 'burnRicochet'
+    'burn', 'flamethrower', 'burnSplash', 'magmaStorm', 'burnDoubleShot', 'flameWheel', 'drought', 'willOWisp', 'triAttack', 'blazeKick', 'pyroBall',
+    'lavaPlume', 'fireLash', 'steamEruption', 'precipiceBlades', 'precipiceBladesMega', 'sacredFire', 'volcanicKaboom', 'pyroBall', 'spicySpray', 'fireBlast', 'burnRicochet',
+    'blueFlare', 'magmaChamber'
 ]
 
+const MELOETTA_MARK_DAMAGE_BONUS_POKEMON_IDS = new Set([170, 162, 195, 89, 259]);
 const SHOW_ENEMY_SPEED_DEBUG = false;
 
 export class Enemy extends Sprite {
@@ -45,7 +47,7 @@ export class Enemy extends Sprite {
 		this.baseSpeed = this.speed;
 		this.power = enemy.power;
 		this.gold = enemy.gold + this.main.player.extraGold
-		this.invisible = (this.main.area.weather == 'fog') ? true : enemy.invisible;
+        this.invisible = (this.main.area.weather == 'fog' && !this.main.area.cloudNine) ? true : enemy.invisible;
 		this.cursed = false;
 		this.invulnerable = false;
 		this.healerTimer = 0;
@@ -55,6 +57,17 @@ export class Enemy extends Sprite {
 		this.passiveTimer = 0;
 		this.passiveActivated = false;
 		this.passiveCharges = 0;
+        this.smokescreenTimer = 0;
+        this.smokescreenTriggered = false;
+        this.doubleTeamThresholds = 0;
+        this.beastBoostThresholds = 0;
+        this.snowplowThresholds = 0;
+        this.snowplowSlideRemaining = 0;
+        this.nobleRoarKnockback = null;
+        this.cursedBodyTimer = 0;
+        this.headSurpriseActive = false;
+        this.headSurpriseUsed = false;
+        this.headSurpriseTimer = 0;
 
 		if (this.passive?.id === 'kingsShield') this.passiveCharges = 4;
 		else if (this.passive?.id === 'dauntlessShield') this.passiveCharges = 400;
@@ -163,11 +176,13 @@ export class Enemy extends Sprite {
 
 		this.hasEnteredCanvas = false;
 		this.distanceTraveled = 0;
+        this.telepathySwap = null;
 		this.stunned = false;
 
 		this.canSlow = enemy.canSlow;
 		this.canStun = enemy.canStun;
 		this.canBurn = enemy.canBurn;
+        this.blueFlareBurnImmune = false;
 		this.canPoison = enemy.canPoison;
 
 		this.burnedBy = null;
@@ -194,8 +209,42 @@ export class Enemy extends Sprite {
 		this.achievementCount = 0;
 	}
 
+    isMarkedByMeloetta() {
+        const hasMarkFrom = towers => towers?.some(tower =>
+            tower?.ability?.id === 'rhythmChange' &&
+            tower.rhythmChangeMarkedEnemies?.has(this)
+        );
+
+        return Boolean(
+            hasMarkFrom(this.main.area?.towers) ||
+            hasMarkFrom(this.main.area?.doubleTeamClones)
+        );
+    }
+
 	draw() {
 		this.ctx.save();
+        if (this.passive?.id === 'intimidation') {
+            const cx = this.center.x;
+            const cy = this.center.y;
+            const radius = 100;
+            const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 450);
+            const aura = this.ctx.createRadialGradient(cx, cy, radius * 0.45, cx, cy, radius);
+            aura.addColorStop(0, 'rgba(190, 70, 255, 0)');
+            aura.addColorStop(0.78, `rgba(170, 60, 230, ${0.08 + pulse * 0.025})`);
+            aura.addColorStop(1, `rgba(210, 115, 255, ${0.18 + pulse * 0.04})`);
+            this.ctx.fillStyle = aura;
+            this.ctx.beginPath();
+            this.ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            this.ctx.fill();
+            this.ctx.strokeStyle = `rgba(220, 145, 255, ${0.65 + pulse * 0.25})`;
+            this.ctx.lineWidth = 2;
+            this.ctx.setLineDash([8, 6]);
+            this.ctx.lineDashOffset = -Date.now() / 45;
+            this.ctx.beginPath();
+            this.ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            this.ctx.stroke();
+            this.ctx.setLineDash([]);
+        }
 
 		if (this.passive?.id === 'flameBody') {
 			this.ctx.save();
@@ -279,6 +328,90 @@ export class Enemy extends Sprite {
 		    this.ctx.stroke();
 
 		    this.ctx.restore();
+        }
+
+        if (this.smokescreenTimer > 0) {
+            const cx = this.position.x + this.width / 2;
+            const cy = this.position.y + this.height / 2;
+            const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 700);
+            const radius = 120;
+            const smoke = this.ctx.createRadialGradient(cx, cy, radius * 0.25, cx, cy, radius);
+            smoke.addColorStop(0, 'rgba(75, 75, 82, 0.06)');
+            smoke.addColorStop(0.45, `rgba(80, 80, 88, ${0.34 + pulse * 0.06})`);
+            smoke.addColorStop(0.82, `rgba(105, 105, 115, ${0.3 + pulse * 0.06})`);
+            smoke.addColorStop(1, 'rgba(125, 125, 135, 0.08)');
+
+            this.ctx.save();
+            this.ctx.fillStyle = smoke;
+            this.ctx.beginPath();
+            this.ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            this.ctx.strokeStyle = `rgba(215, 215, 225, ${0.62 + pulse * 0.16})`;
+            this.ctx.lineWidth = 3;
+            this.ctx.setLineDash([9, 6]);
+            this.ctx.lineDashOffset = -Date.now() / 35;
+            this.ctx.beginPath();
+            this.ctx.arc(cx, cy, radius - 2, 0, Math.PI * 2);
+            this.ctx.stroke();
+            this.ctx.setLineDash([]);
+
+            for (let puff = 0; puff < 12; puff++) {
+                const angle = (puff / 12) * Math.PI * 2 + Date.now() / 5000;
+                const puffRadius = radius * (0.72 + 0.04 * Math.sin(Date.now() / 450 + puff));
+                const x = cx + Math.cos(angle) * puffRadius;
+                const y = cy + Math.sin(angle) * puffRadius;
+                const size = 20 + 11 * (0.5 + 0.5 * Math.sin(Date.now() / 600 + puff));
+                this.ctx.fillStyle = `rgba(135, 135, 145, ${0.26 + pulse * 0.08})`;
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            this.ctx.restore();
+        }
+
+        if (this.terravoltajeWave) {
+            const progress = Math.min(1, this.terravoltajeWave.elapsed / this.terravoltajeWave.duration);
+            const cx = this.position.x + this.width / 2;
+            const cy = this.position.y + this.height / 2;
+
+            this.ctx.save();
+            this.ctx.globalCompositeOperation = 'lighter';
+            this.ctx.shadowColor = '#56ddff';
+            this.ctx.shadowBlur = 18;
+            for (let ring = 0; ring < 3; ring++) {
+                const ringProgress = Math.max(0, progress - ring * 0.12);
+                const radius = 200 * ringProgress;
+                const alpha = (1 - ringProgress) * (1 - ring * 0.2);
+                if (radius <= 0) continue;
+
+                this.ctx.strokeStyle = `rgba(80, 220, 255, ${alpha})`;
+                this.ctx.lineWidth = (8 * alpha) + 1.5;
+                this.ctx.beginPath();
+                this.ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                this.ctx.stroke();
+
+                this.ctx.strokeStyle = `rgba(220, 250, 255, ${alpha * 0.85})`;
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(cx, cy, Math.max(0, radius - 7), 0, Math.PI * 2);
+                this.ctx.stroke();
+            }
+
+            const boltRadius = 200 * progress;
+            this.ctx.strokeStyle = `rgba(190, 245, 255, ${1 - progress})`;
+            this.ctx.lineWidth = 2;
+            for (let bolt = 0; bolt < 10; bolt++) {
+                const angle = (bolt / 10) * Math.PI * 2 + progress * 0.6;
+                const innerRadius = boltRadius * 0.84;
+                const middleRadius = boltRadius * 0.93;
+                this.ctx.beginPath();
+                this.ctx.moveTo(cx + Math.cos(angle) * innerRadius, cy + Math.sin(angle) * innerRadius);
+                this.ctx.lineTo(cx + Math.cos(angle + 0.035) * middleRadius, cy + Math.sin(angle + 0.035) * middleRadius);
+                this.ctx.lineTo(cx + Math.cos(angle - 0.02) * boltRadius, cy + Math.sin(angle - 0.02) * boltRadius);
+                this.ctx.stroke();
+            }
+            this.ctx.restore();
 		}
 
 		if (this.passive?.id === 'tailWind') {
@@ -601,6 +734,22 @@ export class Enemy extends Sprite {
 			}
 		}
 
+        if (this.headSurpriseActive) {
+            this.ctx.save();
+            this.ctx.font = 'bold 16px Arial';
+            this.ctx.textAlign = 'center';
+            this.ctx.textBaseline = 'middle';
+            this.ctx.lineWidth = 3;
+            this.ctx.strokeStyle = 'black';
+            this.ctx.fillStyle = '#ff3b1f';
+            const countdown = Math.ceil(this.headSurpriseTimer / 1000);
+            const countdownX = this.position.x + this.width / 2;
+            const countdownY = barY - 12;
+            this.ctx.strokeText(countdown, countdownX, countdownY);
+            this.ctx.fillText(countdown, countdownX, countdownY);
+            this.ctx.restore();
+        }
+
 		if (this.passive?.id === 'ironDefense' || this.passive?.id === 'dauntlessShield' || this.passive?.id === 'intrepidSword') {
 		    const idPercent = (this.passive?.id === 'dauntlessShield') ? Math.min(this.passiveCharges, 400) : Math.min(this.passiveCharges, 100);
 
@@ -630,6 +779,21 @@ export class Enemy extends Sprite {
 		    const offsetY = barY - 2.5;
 		    // this.curseIcon puede ser Image, ImageBitmap o Canvas (según preload)
 		    this.ctx.drawImage(this.curseIcon, offsetX, offsetY, size, size);
+        }
+
+        const hasMeloettaNote = this.hp > 0 && !this.dying && this.isMarkedByMeloetta();
+        if (hasMeloettaNote) {
+            this.ctx.save();
+            this.ctx.font = 'bold 15px Arial';
+            this.ctx.textAlign = 'center';
+            this.ctx.textBaseline = 'middle';
+            this.ctx.lineWidth = 3;
+            this.ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            this.ctx.fillStyle = '#ffe36e';
+            const noteY = this.position.y - (this.armorMax > 0 ? 31 : 22);
+            this.ctx.strokeText('♪', this.center.x, noteY);
+            this.ctx.fillText('♪', this.center.x, noteY);
+            this.ctx.restore();
 		}
 
 		// efectos visuales
@@ -669,6 +833,13 @@ export class Enemy extends Sprite {
 	        }
 	    }
 
+        if (!this.dying && this.headSurpriseActive) {
+            this.headSurpriseTimer = Math.max(0, this.headSurpriseTimer - simDelta);
+            if (this.headSurpriseTimer === 0) this.detonateHeadSurprise();
+        }
+
+        if (this.smokescreenTimer > 0) this.smokescreenTimer = Math.max(0, this.smokescreenTimer - simDelta);
+
 	    if (this.magmaStormBurst) {
 	        this.magmaStormBurst.elapsed += simDelta;
 	        if (this.magmaStormBurst.elapsed >= this.magmaStormBurst.duration) {
@@ -677,7 +848,12 @@ export class Enemy extends Sprite {
 	    }
 
 		// DELTA TIME FIX: Skip drawing during sub-step simulation
-		if (shouldDraw && !this._skipDraw) {
+                if (this.terravoltajeWave) {
+            this.terravoltajeWave.elapsed += simDelta;
+            if (this.terravoltajeWave.elapsed >= this.terravoltajeWave.duration) this.terravoltajeWave = null;
+        }
+
+if (shouldDraw && !this._skipDraw) {
             this.ctx.save();
             this.ctx.globalAlpha = this.opacity;
             this.draw();
@@ -712,7 +888,14 @@ export class Enemy extends Sprite {
                 }
 			}
 
-		if (!this.stunned) {
+            if (this.telepathySwap) {
+                this.updateTelepathySwap(simDelta);
+            } else if (!this.stunned && !this.headSurpriseActive && this.snowplowSlideRemaining > 0) {
+                const slideStep = Math.min(this.snowplowSlideRemaining, 6 * frameFactor);
+                const moved = this.slideAlongWaypoints(slideStep);
+                this.snowplowSlideRemaining = Math.max(0, this.snowplowSlideRemaining - moved);
+                if (moved < slideStep) this.snowplowSlideRemaining = 0;
+            } else if (!this.stunned && !this.headSurpriseActive) {
 			    const waypoint = this.waypoints[this.waypointIndex];
 			    const yDistance = waypoint.y - this.center.y;
 			    const xDistance = waypoint.x - this.center.x;
@@ -738,7 +921,6 @@ export class Enemy extends Sprite {
 			        const spikeSlowFactor = this.main.area.getSpikeZoneSlowFactorAt
 			            ? this.main.area.getSpikeZoneSlowFactorAt(this.center.x, this.center.y)
 			            : 1;
-
 			        if (this.passive?.id == 'gust' && windFactor === 0.6) windFactor = 2;
 			        if (this.passive?.id == 'windRider' && windFactor === 0.6) windFactor = 0.3;
 			        if (this.passive?.id == 'windRider' && windFactor === 2) windFactor = 4;
@@ -797,6 +979,21 @@ export class Enemy extends Sprite {
 			        x: this.position.x + this.width / 2,
 			        y: this.position.y + this.height / 2
 			    };
+            }
+
+            if (this.nobleRoarKnockback && !this.telepathySwap) {
+                const knockback = this.nobleRoarKnockback;
+                const amount = Math.min(knockback.remaining, 50 * simDelta / 1000);
+                const moveX = knockback.dirX * amount;
+                const moveY = knockback.dirY * amount;
+
+                this.position.x += moveX;
+                this.position.y += moveY;
+                this.center.x += moveX;
+                this.center.y += moveY;
+                knockback.remaining -= amount;
+
+                if (knockback.remaining <= 0) this.nobleRoarKnockback = null;
 			}
 
 			if (this.passive?.id === 'ingrain') {
@@ -1047,18 +1244,46 @@ export class Enemy extends Sprite {
 			// }
 
 
+            if (this.passive?.id === 'terravoltaje' && this.hp > 0 && !this.dying) {
+                this.passiveTimer += simDelta;
+                if (this.passiveTimer >= 8000) {
+                    this.passiveTimer -= 8000;
+                    this.terravoltajeWave = { elapsed: 0, duration: 450 };
+                    if (!this.main.mute[0]) playSound('paralyzed', 'effect');
+
+                    for (const tower of this.main.area.towers) {
+                        if (Math.hypot(tower.center.x - this.center.x, tower.center.y - this.center.y) <= 200) {
+                            tower.stunTimer = Math.max(tower.stunTimer || 0, 2000);
+                        }
+                    }
+                }
+            }
+
+            if (this.passive?.id === 'cursedBody' && this.hp > 0 && !this.dying) {
+                this.cursedBodyTimer += simDelta;
+                if (this.cursedBodyTimer >= 7000) {
+                    this.cursedBodyTimer %= 7000;
+                    if (this.hasEnteredCanvas) this.spawnCursedBodyPokemon();
+                }
+            }
+
 			if (this.passive?.id == "naturalCure") {
 			    this.passiveTimer += simDelta;
 
                 if (this.passiveTimer >= 5000) {
 				    this.passiveTimer = 0;
-				    this.statusEffects = this.statusEffects.filter(e => e.type === 'nightmare');
+                    this.statusEffects = this.statusEffects.filter(e =>
+                        e.type === 'nightmare' ||
+                        e.type === 'mist' ||
+                        e.type === 'luster'
+                    );
 				    this.burnedBy = null;
 				    this.scorchedBy = null;
 				    this.poisonedBy = null;
 				    this.stunned = false;
 
 				    const slowEffects = this.statusEffects.filter(e => ['slow', 'shadowTagSlow'].includes(e.type) && e.duration !== 0);
+
 				    if (slowEffects.length === 0) {
 				        this.speed = this.baseSpeed;
 				    }
@@ -1183,6 +1408,13 @@ export class Enemy extends Sprite {
 				speedMultiplier *= 3;
 			}
 
+            if (
+                this.passive?.id === 'thermalExchange' &&
+                this.statusEffects.some(effect => effect.type === 'burn' && effect.duration !== 0)
+            ) {
+                speedMultiplier *= 0.5;
+            }
+
 			if (this.passive?.id === 'chlorophyll' && this.main.area.weather === 'harshSunlight' && !this.main.area.cloudNine) {
 				speedMultiplier *= 2;
 			}
@@ -1206,6 +1438,10 @@ export class Enemy extends Sprite {
 				speedMultiplier *= 0.8;
 			}
 
+            if (typeof this.main.area.getSnowscapeSlowFactorAt === 'function') {
+                speedMultiplier *= this.main.area.getSnowscapeSlowFactorAt(this.center.x, this.center.y);
+            }
+
 			const slowEffects = this.statusEffects.filter(e => ['slow', 'shadowTagSlow'].includes(e.type) && e.duration !== 0);
 
 			slowEffects.forEach(e => {
@@ -1219,6 +1455,9 @@ export class Enemy extends Sprite {
 			    speedMultiplier *= slowMultiplier;
 			});
 
+            if (this.statusEffects.some(e => e.type === 'mist')) speedMultiplier *= 0.9;
+            if (this.statusEffects.some(e => e.type === 'luster')) speedMultiplier *= 0.9;
+
 			if (speedMultiplier > 1 && this.passive?.id == 'heavyMetal') speedMultiplier *= 1.5;
 
 			this.speed = this.baseSpeed * speedMultiplier;
@@ -1226,10 +1465,109 @@ export class Enemy extends Sprite {
 		this.updateFloatingTexts(simDelta);
 	}
 
+    updateTelepathySwap(deltaTime) {
+        const swap = this.telepathySwap;
+        if (!swap) return;
+
+        swap.elapsed = Math.min(swap.duration, swap.elapsed + deltaTime);
+        const progress = swap.duration > 0 ? swap.elapsed / swap.duration : 1;
+        const easedProgress = progress * progress * (3 - 2 * progress);
+        this.center.x = swap.from.x + (swap.to.x - swap.from.x) * easedProgress;
+        this.center.y = swap.from.y + (swap.to.y - swap.from.y) * easedProgress;
+        this.position.x = this.center.x - this.width / 2;
+        this.position.y = this.center.y - this.height / 2;
+
+        const dx = swap.to.x - swap.from.x;
+        const dy = swap.to.y - swap.from.y;
+        if (Math.hypot(dx, dy) > 0) {
+            const angle = Math.atan2(dy, dx);
+            if (Math.round(Math.sin(angle)) === 0) {
+                if (Math.round(Math.cos(angle)) === 1) this.frames.direction = 2;
+                if (Math.round(Math.cos(angle)) === -1) this.frames.direction = 6;
+            } else {
+                if (Math.round(Math.sin(angle)) === 1) this.frames.direction = 0;
+                if (Math.round(Math.sin(angle)) === -1) this.frames.direction = 4;
+            }
+        }
+
+        if (progress >= 1) this.telepathySwap = null;
+    }
+
+    slideAlongWaypoints(distance) {
+        const requestedDistance = distance;
+        while (distance > 0 && this.waypointIndex < this.waypoints.length) {
+            const waypoint = this.waypoints[this.waypointIndex];
+            const dx = waypoint.x - this.center.x;
+            const dy = waypoint.y - this.center.y;
+            const segmentLength = Math.hypot(dx, dy);
+
+            if (segmentLength === 0) {
+                if (this.waypointIndex < this.waypoints.length - 1) this.waypointIndex++;
+                else break;
+                continue;
+            }
+
+            const step = Math.min(distance, segmentLength);
+            this.center.x += dx / segmentLength * step;
+            this.center.y += dy / segmentLength * step;
+            this.position.x = this.center.x - this.width / 2;
+            this.position.y = this.center.y - this.height / 2;
+            distance -= step;
+            const angle = Math.atan2(dy, dx);
+            if (Math.round(Math.sin(angle)) === 0) {
+                if (Math.round(Math.cos(angle)) === 1) this.frames.direction = 2;
+                if (Math.round(Math.cos(angle)) === -1) this.frames.direction = 6;
+            } else {
+                if (Math.round(Math.sin(angle)) === 1) this.frames.direction = 0;
+                if (Math.round(Math.sin(angle)) === -1) this.frames.direction = 4;
+            }
+
+            if (step === segmentLength && this.waypointIndex < this.waypoints.length - 1) {
+                this.waypointIndex++;
+                continue;
+            }
+            break;
+        }
+        const moved = requestedDistance - distance;
+        if (this.hasEnteredCanvas) this.distanceTraveled += moved;
+        return moved;
+    }
+
 	getDamaged(amount, source = 'physical', ability = null, isCritical = false, alreadyCursed = new Set(), pokemon, tower, ignoreStanceChange = false, fromEonUnion = false, projectileSpecial = false) {
 	    if (this.hp <= 0 || this.invulnerable) return;
+        if (
+            this.passive?.id === 'icyDust' &&
+            !this.statusEffects.some(effect =>
+                ['slow', 'shadowTagSlow', 'mist', 'luster'].includes(effect.type) && effect.duration !== 0
+            )
+        ) return;
 
-	    if (pokemon && pokemon.pokemon != undefined) pokemon = pokemon.pokemon; // PARECE UNA GILIPOLLEZ PERO ARREGLA ALGUNOS ESTADOS - ARREGLAR MEJOR EN UN FUTURO Xd
+        if (this.passive?.id === 'flameDance' && source === 'burn') this.baseSpeed += 0.1;
+        if (this.passive?.id === 'darkAura' && source === 'nightmare') amount = Math.ceil(amount * 3);
+        if (pokemon && pokemon.pokemon != undefined) pokemon = pokemon.pokemon; // PARECE UNA GILIPOLLEZ PERO ARREGLA ALGUNOS ESTADOS - ARREGLAR MEJOR EN UN FUTURO Xd
+        const attackingTower = tower || this.main.area.towers.find(t => t.pokemon === pokemon);
+        if (
+            this.passive?.id === 'smokescreen' &&
+            this.smokescreenTimer > 0 &&
+            attackingTower &&
+            Math.hypot(attackingTower.center.x - this.center.x, attackingTower.center.y - this.center.y) > 130
+        ) return;
+
+        if (ability?.id === 'mistBall' || ability?.id === 'mistBallMega') {
+            this.applyStatusEffect({ type: 'mist', slowPercent: 0.9, duration: undefined }, pokemon);
+            if ( ability?.id === 'mistBallMega' && this.statusEffects.some(effect => effect.type === 'luster')) {
+                amount = Math.ceil(amount * 2);
+            }
+        }
+
+        if (ability?.id === 'lusterPurge' || ability?.id === 'lusterPurgeMega') {
+            if (this.statusEffects.some(effect => effect.type === 'luster')) {
+                amount = Math.ceil(amount * 0.5);
+            } else if (this.statusEffects.some(effect => effect.type === 'mist')) {
+                amount = (ability?.id === 'lusterPurge') ? Math.ceil(amount * 2) : Math.ceil(amount * 3);
+                this.applyStatusEffect({ type: 'luster', slowPercent: 0.9, duration: undefined }, pokemon);
+            }
+        }
 
 		if (!ignoreStanceChange && source === 'physical') {
 		    const absorber = this.main.area.enemies.find(enemy => {
@@ -1266,8 +1604,16 @@ export class Enemy extends Sprite {
 		    }
 		}
 
+        if (
+            source === 'physical' &&
+            (ability?.id === 'mindBlown' || attackingTower?.ability?.id === 'mindBlown') &&
+            typeof attackingTower?.getMindBlownDamageMultiplier === 'function'
+        ) {
+            amount = Math.ceil(amount * attackingTower.getMindBlownDamageMultiplier(this));
+        }
+
 	   	if (this.passive?.id == 'herbogenesis' && (
-			['heal', 'bitterBlade', 'takeHeart', 'soulHeartReactor', 'seedFlare'].includes(ability?.id) ||
+            ['heal', 'bitterBlade', 'takeHeart', 'soulHeartReactor', 'seedFlare', 'oblivionWing'].includes(ability?.id) ||
 	   		['leftovers', 'shellBell', 'clefairyDoll'].includes(pokemon?.item?.id)
 	   	)) {
 	   		this.regeneration = Math.max(0, this.regeneration - 1000);
@@ -1356,7 +1702,14 @@ export class Enemy extends Sprite {
 		    if (strangeIdolBuff > 0) amount += Math.ceil(amount * strangeIdolBuff/100);
 		}
 
-		if (this.passive?.id == 'fluffy' && ['physical', 'link'].includes(source) && this.statusEffects.some(e => e.type === 'burn')) amount *= 2;
+        if (this.passive?.id == 'fluffy' && ['physical', 'link'].includes(source) && this.statusEffects.some(e => e.type === 'burn')) amount = Math.floor(amount * 2.5);
+        if (this.passive?.id == 'fossilSkin' && ['physical'].includes(source) && this.main.player.fossilInTeam > 0) amount = Math.floor(amount * this.main.player.fossilInTeam * 1.35);
+
+        if (
+            this.passive?.id === 'flameDance' &&
+            ['physical', 'link'].includes(source) &&
+            !this.statusEffects.some(effect => effect.type === 'burn' && effect.duration !== 0)
+        ) amount = Math.floor(amount * 0.1);
 
 		if (pokemon?.ability?.id == 'waterSpout') {
 			let debuff = Math.max(this.hp / this.hpMax, 0);
@@ -1442,6 +1795,11 @@ export class Enemy extends Sprite {
 			amount += Math.ceil(amount * (badgeMult / 100));	
 		}
 
+        if (pokemon?.item?.id == 'attackMint' && ['physical', 'link'].includes(source)) {
+            let mintPow = (pokemon?.ability?.id == 'simple') ? 70 : 40;
+            amount += Math.ceil(amount * (mintPow / 100));
+        }
+
 		if ((
 			ability?.id === 'armorBreak' || ability?.id === 'rageFist' || 
 			ability?.id === 'armorBreakSplash' || ability?.id === 'piercingDrill' || 
@@ -1471,22 +1829,12 @@ export class Enemy extends Sprite {
 			} else amount *= 2;
 		}
 
-		if (isCritical && this.main.area.enemies.some(enemy => {
-		    if (
-		        enemy.dying ||
-		        enemy.hp <= 0 ||
-		        enemy.passive?.id !== 'criticalAura'
-		    ) return false;
-
-		    if (!enemy.hasEnteredCanvas) return false;
-
-		    return (
-		        enemy.center.x >= 0 &&
-		        enemy.center.x <= this.main.game.canvas.width &&
-		        enemy.center.y >= 0 &&
-		        enemy.center.y <= this.main.game.canvas.height
-		    );
-		})) {
+        if (isCritical && this.main.area.enemies.some(enemy =>
+            enemy &&
+            !enemy.dying &&
+            enemy.hp > 0 &&
+            enemy.passive?.id === 'criticalAura'
+        )) {
 		    isCritical = false;
 		}
 
@@ -1529,7 +1877,7 @@ export class Enemy extends Sprite {
 
 		if (this.isInsideAbilityField('charmedCharm') &&
 			(
-				['heal', 'bitterBlade', 'takeHeart', 'seedFlare', 'soulHeartReactor'].includes(pokemon?.ability?.id)
+                ['heal', 'bitterBlade', 'takeHeart', 'seedFlare', 'soulHeartReactor', 'oblivionWing'].includes(pokemon?.ability?.id)
 			)
 		) {
 		    amount = Math.ceil(amount * 1.2);
@@ -1569,6 +1917,7 @@ export class Enemy extends Sprite {
 		}
 		//if (this.passive?.id === 'sturdy' && source == 'physical' && this.hp < this.hpMax * 0.3) amount = 0;
 		if (this.passive?.id === 'disguise' && source == 'physical' && this.armor > 0) amount = 0;
+        if (this.passive?.id === 'iceFace' && source == 'physical' && this.armor > 0) amount = 0;
 		
 		if (this.passive?.id === 'sturdy') amount = Math.max(0, amount - 200);
 		if (this.passive?.id === 'iceBody' && isCritical) {
@@ -1679,9 +2028,7 @@ export class Enemy extends Sprite {
 		}
 		
 		if (this.passive?.id === 'asOne') amount = Math.ceil(amount * this.main.area.activePieces * 2);
-
 		if (this.passive?.id === 'slackOff' && source == 'physical') this.hp = Math.min(this.hp + 50, this.hpMax);
-
 		if (this.passive?.id === 'flameBody' && source == 'physical') {
 			const dx = this.center.x - tower.center.x;
 			const dy = this.center.y - tower.center.y;
@@ -1692,8 +2039,27 @@ export class Enemy extends Sprite {
 			}
 		}
 
+        if (pokemon?.item?.id === 'attackMint' && isCritical) amount = 1;
 		if (this.passive?.id === 'luchadoro' && source == 'physical' && this.armor > 0) amount = Math.floor(amount / 2);
 		// if (amount >= 9999 && source == 'physical') this.main.player.unlockAchievement(18)
+        if (this.passive?.id === 'multiscale' && source == 'physical' && this.hp > this.hpMax * 0.5) {
+            amount = Math.ceil(amount * 0.6);
+        }
+        if (
+            this.passive?.id === 'intimidation' &&
+            attackingTower &&
+            Math.hypot(attackingTower.center.x - this.center.x, attackingTower.center.y - this.center.y) <= 100
+        ) amount = Math.ceil(amount * 0.5);
+
+        const attackingPokemonId = attackingTower?.pokemon?.id ?? pokemon?.id;
+        if (
+            this.isMarkedByMeloetta() &&
+            MELOETTA_MARK_DAMAGE_BONUS_POKEMON_IDS.has(attackingPokemonId)
+        ) amount = Math.ceil(amount * 1.1);
+
+        if (this.passive?.id === 'dragonsMaw' && amount > 500000) this.achievementCount++
+
+        if (amount < 0) amount = 0;
 	    if (amount > this.main.player.stats.highestHit && source == 'physical') this.main.player.stats.highestHit = amount;
 
 	    let cursedDamage = amount;
@@ -1723,6 +2089,7 @@ export class Enemy extends Sprite {
 				if (pokemon?.item?.id == 'leftovers' && Math.random() < 0.01 && !this.main.area.leftoversWaveUsed) {
 					playSound('hit3', 'effect');
 					this.main.player.getHealed(1);
+                    this.main.area.playerHealed = true;
 					this.main.area.leftoversWaveUsed = true;
 					this.main.area.heartScale++;
 					this.main.area.roomService += 20;
@@ -1731,6 +2098,7 @@ export class Enemy extends Sprite {
 				if (pokemon?.item?.id == 'shellBell' && pokemon?.trueDamageDealt > 50000 && !this.main.area.shellBellWaveUsed) {
 					playSound('hit3', 'effect');
 					this.main.player.getHealed(1);
+                    this.main.area.playerHealed = true;
 					this.main.area.shellBellWaveUsed = true;
 					this.main.area.heartScale++;
 					this.main.area.roomService += 20;
@@ -1739,6 +2107,7 @@ export class Enemy extends Sprite {
 				if (pokemon?.item?.id == 'clefairyDoll' && pokemon?.trueDamageDealt > 25000 && !this.main.area.clefairyDollUsed) {
 					playSound('hit3', 'effect');
 					this.main.player.getHealed(1);
+                    this.main.area.playerHealed = true;
 					this.main.area.clefairyDollUsed = true;
 					this.main.area.heartScale++;
 					this.main.area.roomService += 20;
@@ -1746,6 +2115,7 @@ export class Enemy extends Sprite {
 			
 				let baseHealChance = 0.05;
 				if (['soulHeartReactor', 'bitterBlade'].includes(ability?.id)) baseHealChance = 0.01;
+                if (['oblivionWing'].includes(ability?.id)) baseHealChance = 0.1;
 				else if (pokemon?.item?.id == 'seedFlare') baseHealChance = 0.02;
 				else if (pokemon?.item?.id == 'auspiciousArmor') baseHealChance = 0.002;
 
@@ -1753,7 +2123,7 @@ export class Enemy extends Sprite {
 				const healChance = (ability?.id === 'takeHeart') ? baseHealChance : baseHealChance / Math.pow(2, uses);
 
 			    if (
-				    (ability?.id === 'heal' || ability?.id === 'soulHeartReactor' ||ability?.id === 'bitterBlade' || ability?.id === 'seedFlare' || ability?.id === 'takeHeart' || pokemon?.item?.id === 'auspiciousArmor') && 
+                    (ability?.id === 'heal' || ability?.id === 'soulHeartReactor' || ability?.id === 'bitterBlade' || ability?.id === 'seedFlare' || ability?.id === 'oblivionWing' || ability?.id === 'takeHeart' || pokemon?.item?.id === 'auspiciousArmor') &&
 				    pokemon?.item?.id != 'lifeOrb' && 
 				    uses < 3 &&
 				    Math.random() < healChance
@@ -1769,9 +2139,10 @@ export class Enemy extends Sprite {
 						this.main.area.pendingHeal++;
 					} else {
 				        this.main.player.getHealed(healValue);
+                        this.main.area.playerHealed = true;
 					}
 			       
-			    	if (ability?.id === 'bitterBlade' || pokemon?.item?.id === 'auspiciousArmor') this.main.area.healUsed[pokemon?.id] = 3
+                    if (ability?.id === 'bitterBlade' || ability?.id === 'oblivionWing' || pokemon?.item?.id === 'auspiciousArmor') this.main.area.healUsed[pokemon?.id] = 3
 			    	else if (['takeHeart', 'soulHeartReactor'].includes(ability?.id)) this.main.area.healUsed[pokemon?.id] = uses + 1.5;
 			    	else this.main.area.healUsed[pokemon?.id] = uses + 1;
 			    
@@ -1812,11 +2183,64 @@ export class Enemy extends Sprite {
 	        }
 	    }
 
+        if (this.passive?.id === 'iceFace' && this.armor === 0 && armorHit > 0 && !this.passiveActivated) {
+            this.passiveActivated = true;
+            this.sprite.src = this.enemy.sprite.noice;
+        }
+
+        if (this.passive?.id === 'smokescreen' && this.armor === 0 && armorHit > 0 && !this.smokescreenTriggered) {
+            this.smokescreenTriggered = true;
+            this.smokescreenTimer = 20000;
+        }
+
 	    if (this.passive?.id === 'anchorShot' && this.armor === 0) this.main.area.anchorShot = true;
 
 	    if (this.passive?.id === 'fullMetalBody' && source == 'physical') this.armor += amount
 
 	    this.hp -= amount;
+
+        if (this.passive?.id === 'snowplow' && this.hp > 0) {
+            while (
+                this.snowplowThresholds < 3 &&
+                this.hp <= this.hpMax * (1 - (this.snowplowThresholds + 1) * 0.25)
+            ) {
+                this.snowplowThresholds++;
+                this.snowplowSlideRemaining += 100;
+            }
+        }
+
+        if (
+            this.passive?.id === 'headSurprise' &&
+            !this.headSurpriseUsed &&
+            this.hp > 0 &&
+            this.hp <= this.hpMax * 0.5
+        ) {
+            this.headSurpriseUsed = true;
+            this.headSurpriseActive = true;
+            this.headSurpriseTimer = 10000;
+            this.speed = 0;
+            this.stunned = true;
+        }
+
+        if (this.passive?.id === 'doubleTeam' && this.hp > 0) {
+            while (
+                this.doubleTeamThresholds < 9 &&
+                this.hp <= this.hpMax * (1 - (this.doubleTeamThresholds + 1) / 10)
+            ) {
+                this.doubleTeamThresholds++;
+                this.spawnDoubleTeamClone();
+            }
+        }
+
+        if (this.passive?.id === 'beastBoost' && this.hp > 0) {
+            while (
+                this.beastBoostThresholds < 4 &&
+                this.hp <= this.hpMax * (1 - (this.beastBoostThresholds + 1) * 0.2)
+            ) {
+                this.beastBoostThresholds++;
+                this.baseSpeed += 1
+            }
+        }
 
 	    if (this.passive?.id === 'eonUnion' && !fromEonUnion && (amount > 0 || armorHit > 0)) {
 	        this.main.area.enemies.forEach(e => {
@@ -1843,7 +2267,11 @@ export class Enemy extends Sprite {
 
 	    	this.regeneration = 1000;
 
-	    	this.statusEffects = this.statusEffects.filter(e => e.type === 'nightmare');
+            this.statusEffects = this.statusEffects.filter(e =>
+                e.type === 'nightmare' ||
+                e.type === 'mist' ||
+                e.type === 'luster'
+            );
 		    this.burnedBy = null;
 		    this.scorchedBy = null;
 		    this.poisonedBy = null;
@@ -1880,6 +2308,11 @@ export class Enemy extends Sprite {
 	    }
 
 	    if (this.passive?.id === 'magmaStorm' && this.hp <= 0 && this.burnedBy === null) this.hp = 1;
+
+        if (this.hp <= 0 && this.passive?.id === 'headSurprise') {
+            this.headSurpriseActive = false;
+            this.headSurpriseTimer = 0;
+        }
 
 	    if (this.hp <= 0 && !this.dying) {
 	    	if (this.passive?.id === 'regenerator' && !this.regeneratorUsed) {
@@ -1928,6 +2361,7 @@ export class Enemy extends Sprite {
 		    	this.passiveActivated = true;
 		    	playSound('hit3', 'effect');
 				this.main.player.getHealed(1);
+                this.main.area.playerHealed = true;
 				this.main.area.heartScale++;
 				this.main.area.roomService += 20;
 		    }
@@ -1936,6 +2370,18 @@ export class Enemy extends Sprite {
 	    	 	if (this.main.area.moxieUsers[pokemon?.id] == undefined) this.main.area.moxieUsers[pokemon?.id] = 1;
 	    	 	else this.main.area.moxieUsers[pokemon?.id] += 1;
 	    	}
+
+            if (this.statusEffects.some(effect => effect.type === 'nightmare')) {
+                const spiteTower = this.main.area.towers.find(tower => tower.ability?.id === 'spite');
+                if (spiteTower) {
+                    this.main.area.enemies.forEach(enemy => {
+                        if (enemy === this || enemy.dying || enemy.hp <= 0) return;
+                        if (enemy.statusEffects.some(effect => effect.type === 'nightmare')) {
+                            enemy.applyStatusEffect({ type: 'nightmare', damage: null, stacks: 1 }, spiteTower.pokemon);
+                        }
+                    });
+                }
+            }
 
 	    	if (ability?.id === 'bulletPunchMega') {	    		
 	    	 	tower.bulletPunchCharges = 5;
@@ -1993,7 +2439,7 @@ export class Enemy extends Sprite {
 	        this.dying = true;
 	        this.hp = 0;
 	        this.main.area.defeatedEnemiesWave++;
-	        if (['whiteRay', 'autotomize'].includes(pokemon?.ability?.id)) this.main.area.defeatedEnemiesWaveByUB++;
+            if (['whiteRay', 'autotomize', 'cut', 'mindBlown', 'emptyLight'].includes(pokemon?.ability?.id)) this.main.area.defeatedEnemiesWaveByUB++;
 	        if (this.enemy.id == 'kyogre' && tower?.tile?.land === 1) this.achievementCount++;
 	        if (this.enemy.id == 'thundurus' && this.stunned) this.achievementCount++;
 	        this.tryAchievementUnlock();
@@ -2068,6 +2514,72 @@ export class Enemy extends Sprite {
 	            }
 	        });
 	    }
+    }
+
+    spawnDoubleTeamClone() {
+        const cloneHp = Math.max(1, Math.floor(this.hpMax * 0.1));
+        const cloneData = { ...this.enemy, hp: cloneHp, passive: null };
+        const waypoints = this.waypoints.slice(this.waypointIndex);
+        const clone = new Enemy(
+            this.position.x + (Math.random() * 30) - 20,
+            this.position.y + (Math.random() * 30) - 20,
+            cloneData,
+            waypoints,
+            this.main,
+            this.ctx
+        );
+        clone.hp = cloneHp;
+        clone.hpMax = cloneHp;
+        this.main.area.enemies.push(clone);
+    }
+
+    spawnCursedBodyPokemon() {
+        const waypoints = this.waypoints.slice(this.waypointIndex);
+        const summonedEnemies = [
+            enemyData.marowak,
+            enemyData.marowak,
+            enemyData.cubone,
+            enemyData.cubone,
+            enemyData.cubone
+        ];
+
+        for (const summonedEnemy of summonedEnemies) {
+            const summon = new Enemy(
+                this.position.x + (Math.random() * 30) - 15,
+                this.position.y + (Math.random() * 30) - 15,
+                summonedEnemy,
+                waypoints,
+                this.main,
+                this.ctx
+            );
+            this.main.area.enemies.push(summon);
+        }
+    }
+
+    stunFromVitalBond() {
+        if (this.passive?.id !== 'vitalBond' || this.hp <= 0 || this.dying) return;
+
+        const stun = this.statusEffects.find(effect => effect.type === 'stun');
+        if (stun) {
+            stun.duration = Math.max(5, stun.duration - stun.timer / 1000);
+            stun.timer = 0;
+        } else {
+            this.applyStatusEffect({ type: 'stun', duration: 5 });
+        }
+        this.stunned = true;
+    }
+
+    detonateHeadSurprise() {
+        if (!this.headSurpriseActive || this.dying || this.hp <= 0) return;
+
+        this.headSurpriseActive = false;
+        this.headSurpriseTimer = 0;
+        this.magmaStormBurst = { elapsed: 0, duration: 450, radius: 100 };
+        playSound('explosion', 'effect');
+        const area = this.main.area;
+        this.main.player.getDamaged(15);
+        if (this.main.area !== area || !area.enemies.includes(this) || this.dying) return;
+        this.getDamaged(this.hp + this.armor + 1, 'explosion');
 	}
 
 	updateStatusEffects(deltaTime) {
@@ -2162,6 +2674,7 @@ export class Enemy extends Sprite {
 			this.position.y < -20
 		) return;
 
+        if (this.enemy.id === 'reshiram' && this.achievementCount == 0 && ['rain'].includes(this.main.area.weather)) this.achievementCount++;
 		if (['sandstorm', 'sandAvalanche'].includes(this.main.area.weather) && this.armor <= 0) {
 	    	this.weatherTimer += deltaTime;
 	        const interval = 1000;
@@ -2236,10 +2749,26 @@ export class Enemy extends Sprite {
 	}
 
 	applyStatusEffect(effect, pokemon) {
+        if (effect.type === 'burn' && this.blueFlareBurnImmune) return;
+
+        if (effect.type === 'mist' || effect.type === 'luster') {
+            if (!this.statusEffects.some(existing => existing.type === effect.type)) {
+                this.statusEffects.push({
+                    type: effect.type,
+                    slowPercent: 0.9,
+                    duration: undefined,
+                    timer: 0
+                });
+            }
+            return;
+        }
+
 		if (effect.type != 'nightmare' && effect.type != 'curse') {
 			if (this.passive?.id === 'waterVeil' && (this.main.area.weather === 'rain' || this.main.area.weather === 'thunderStorm')) return;
 			if (this.passive?.id === 'leafGuard' && this.main.area.weather === 'harshSunlight' && !this.main.area.cloudNine) return;
 		}
+
+        if (this.enemy.id === 'cresselia') this.achievementCount++;
 
 	    const existing = this.statusEffects.find(e => e.type === effect.type);
 	   	if (existing) {
@@ -2252,6 +2781,7 @@ export class Enemy extends Sprite {
 	        	this.main.player.stats.appliedPoisons++;
 	            existing.stacks = (existing.stacks || 1) + 1;
 	            if (this.enemy.id === 'regirock') this.achievementCount++;
+                if (this.enemy.id === 'solgaleo') this.achievementCount++;
 	        } else if (effect.type === 'nightmare') {
 		this.nightmaredBy = pokemon;
 	            existing.stacks = (existing.stacks || 1) + 1;
@@ -2349,6 +2879,8 @@ export class Enemy extends Sprite {
 			else if (effect.type === 'scorch') [r, g, b] = [135, 21, 15];
 			else if (effect.type === 'poison') [r, g, b] = [180, 50, 255];
 			else if (effect.type === 'nightmare') [r, g, b] = [80, 20, 120];
+            else if (effect.type === 'mist') [r, g, b] = [200, 220, 255];
+            else if (effect.type === 'luster') [r, g, b] = [255, 245, 170];
 			else return;
 
 	        for (let i = 0; i < numParticles; i++) {
@@ -2704,6 +3236,15 @@ export class Enemy extends Sprite {
 	        		this.main.UI.getSecret('volcanion');
 	        	}
 			break;
+            case 'landorus':
+                if (!this.passiveActivated) {
+                    this.main.player.unlockAchievement(38);
+                }
+                if (!this.main.player.secrets.landorus && this.main.player.achievementsRework[38].status) {
+                    this.main.player.secrets.landorus = true;
+                    this.main.UI.getSecret('landorus');
+                }
+            break;
 			case 'pheromosa':
 				if (this.achievementCount == 0) {
 					this.main.player.unlockAchievement(22);
@@ -2785,6 +3326,17 @@ export class Enemy extends Sprite {
 					this.main.UI.getSecret('zacian');
 				}
 			break;
+            case 'latios':
+                if (true) {
+                    this.main.player.unlockAchievement(31);
+                }
+                if (!this.main.player.secrets.latios && this.main.player.achievementsRework[31].status) {
+                    this.main.player.secrets.latios = true;
+                    this.main.UI.getSecret('latios');
+                    this.main.UI.getSecret('latias');
+                }
+            break;
+
 			case 'virizion':
 				if (!this.passiveActivated) {
 		        	this.main.player.unlockAchievement(32);
@@ -2794,20 +3346,137 @@ export class Enemy extends Sprite {
 	        		this.main.UI.getSecret('virizion');
 	        	}
 			break;
-			case 'landorus':
-				if (!this.passiveActivated) {
-		        	this.main.player.unlockAchievement(38);
+            case 'meloetta':
+                if (true) {
+                    this.main.player.unlockAchievement(33);
 		        }
-		        if (!this.main.player.secrets.landorus && this.main.player.achievementsRework[38].status) {
-	        		this.main.player.secrets.landorus = true;
-	        		this.main.UI.getSecret('landorus');
+                if (!this.main.player.secrets.meloetta && this.main.player.achievementsRework[33].status) {
+                    this.main.player.secrets.meloetta = true;
+                    this.main.UI.getSecret('meloetta');
+                }
+            break;
+            case 'cresselia':
+                if (this.achievementCount >= 100) {
+                    this.main.player.unlockAchievement(34);
+                }
+                if (!this.main.player.secrets.cresselia && this.main.player.achievementsRework[34].status) {
+                    this.main.player.secrets.cresselia = true;
+                    this.main.UI.getSecret('cresselia');
+                }
+            break;
+            case 'solgaleo':
+                if (this.achievementCount === 0) {
+                    this.main.player.unlockAchievement(35);
+                }
+                if (!this.main.player.secrets.solgaleo && this.main.player.achievementsRework[35].status) {
+                    this.main.player.secrets.solgaleo = true;
+                    this.main.UI.getSecret('solgaleo');
+                }
+            break;
+            case 'regidrago':
+                if (this.achievementCount > 0) {
+                    this.main.player.unlockAchievement(36);
+                }
+                if (!this.main.player.secrets.regidrago && this.main.player.achievementsRework[36].status) {
+                    this.main.player.secrets.regidrago = true;
+                    this.main.UI.getSecret('regidrago');
+                }
+            break;
+            case 'regieleki':
+                if (true) {
+                    this.main.player.unlockAchievement(37);
+                }
+                if (!this.main.player.secrets.regieleki && this.main.player.achievementsRework[37].status) {
+                    this.main.player.secrets.regieleki = true;
+                    this.main.UI.getSecret('regieleki');
+                }
+            break;
+            case 'reshiram':
+                if (this.achievementCount === 0) {
+                    this.main.player.unlockAchievement(39);
+                }
+                if (!this.main.player.secrets.reshiram && this.main.player.achievementsRework[39].status) {
+                    this.main.player.secrets.reshiram = true;
+                    this.main.UI.getSecret('reshiram');
+                }
+            break;
+            case 'suicune':
+                if (true) {
+                    this.main.player.unlockAchievement(40);
+                }
+                if (!this.main.player.secrets.suicune && this.main.player.achievementsRework[40].status) {
+                    this.main.player.secrets.suicune = true;
+                    this.main.UI.getSecret('suicune');
+                }
+            break;
+            case 'lugia':
+                if (true) {
+                    this.main.player.unlockAchievement(41);
+                }
+                if (!this.main.player.secrets.lugia && this.main.player.achievementsRework[41].status) {
+                    this.main.player.secrets.lugia = true;
+                    this.main.UI.getSecret('lugia');
+                }
+            break;
+            case 'kartana':
+                if (true) {
+                    this.main.player.unlockAchievement(42);
+                }
+                if (!this.main.player.secrets.kartana && this.main.player.achievementsRework[42].status) {
+                    this.main.player.secrets.kartana = true;
+                    this.main.UI.getSecret('kartana');
+                }
+            break;
+            case 'xerneas':
+                if (true) {
+                    this.main.player.unlockAchievement(43);
+                }
+                if (!this.main.player.secrets.xerneas && this.main.player.achievementsRework[43].status) {
+                    this.main.player.secrets.xerneas = true;
+                    this.main.UI.getSecret('xerneas');
+                }
+            break;
+            case 'blacephalon':
+                if (true) {
+                    this.main.player.unlockAchievement(44);
+                }
+                if (!this.main.player.secrets.blacephalon && this.main.player.achievementsRework[44].status) {
+                    this.main.player.secrets.blacephalon = true;
+                    this.main.UI.getSecret('blacephalon');
+                }
+            break;
+            case 'entei':
+                if (true) {
+                    this.main.player.unlockAchievement(45);
+                }
+                if (!this.main.player.secrets.entei && this.main.player.achievementsRework[45].status) {
+                    this.main.player.secrets.entei = true;
+                    this.main.UI.getSecret('entei');
+                }
+            break;
+            case 'zekrom':
+                if (true) {
+                    this.main.player.unlockAchievement(46);
+                }
+                if (!this.main.player.secrets.zekrom && this.main.player.achievementsRework[46].status) {
+                    this.main.player.secrets.zekrom = true;
+                    this.main.UI.getSecret('zekrom');
+                }
+            break;
+            case 'yveltal':
+                if (true) {
+                    this.main.player.unlockAchievement(47);
+                }
+                if (!this.main.player.secrets.yveltal && this.main.player.achievementsRework[47].status) {
+                    this.main.player.secrets.yveltal = true;
+                    this.main.UI.getSecret('yveltal');
 	        	}
 			break;
 		}
 	}
 
 	getCurrentMovementSpeed() {
-		if (this.dying || this.stunned || this.isRegeneratorReviving) return 0;
+        if (this.dying || this.stunned || this.isRegeneratorReviving || this.headSurpriseActive) return 0;
 
 		const waypoint = this.waypoints[this.waypointIndex];
 		if (!waypoint) return 0;
@@ -2822,7 +3491,6 @@ export class Enemy extends Sprite {
 		const spikeSlowFactor = this.main.area.getSpikeZoneSlowFactorAt
 			? this.main.area.getSpikeZoneSlowFactorAt(this.center.x, this.center.y)
 			: 1;
-
 		if (this.passive?.id === 'gust' && windFactor === 0.6) windFactor = 2;
 		if (this.passive?.id === 'windRider' && windFactor === 0.6) windFactor = 0.3;
 		if (this.passive?.id === 'windRider' && windFactor === 2) windFactor = 4;
