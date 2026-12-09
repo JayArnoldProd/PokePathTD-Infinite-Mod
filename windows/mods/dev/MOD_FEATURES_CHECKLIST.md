@@ -1,12 +1,12 @@
-# Windows 1.8.0 feature and compatibility checklist
+# Windows 1.8.1 feature and compatibility checklist
 
-This is a behavior checklist for the verified 1.8.0 baseline. Historical implementation details are available in Git history. Do not restore obsolete patches merely to match an older checklist: compare clean upstream source first, preserve selected user behavior, and test the resulting combinations.
+This is a behavior checklist for the verified 1.8.1 baseline. Historical implementation details are available in Git history. Do not restore obsolete patches merely to match an older checklist: compare clean upstream source first, preserve selected user behavior, and test the resulting combinations.
 
 ## Installation and saves
 - [ ] Verify the downloaded runtime version, clean ASAR hash, all skipped official devlogs and source differences.
 - [ ] Preserve the full prior installation, both closed save profiles, selected features and clean baselines.
 - [ ] Extract a fresh matching vanilla baseline for each installation; fail before repacking if a patch fails.
-- [ ] Preserve every existing Pokémon, including duplicates, when changing feature selections.
+- [ ] Preserve every existing PokÃ©mon, including duplicates, when changing feature selections.
 - [ ] Keep vanilla and modded userData separate; do not overwrite existing saves or migrate a running game.
 - [ ] Retain `installed_features.json`; fresh installs default `allow_dupes` off.
 - [ ] Compare complete team/box records before and after migration and reload, including level, shiny state, items, skins, statistics and placement.
@@ -25,18 +25,18 @@ This is a behavior checklist for the verified 1.8.0 baseline. Historical impleme
 - [ ] Retain normal wave-50 boss auto-stop and endless-safe wave previews.
 - [ ] Power-budget waves, deferred spawn queue, scaling, escorts and boss waves still work.
 - [ ] Saved tower positions redeploy only on compatible unoccupied tiles.
-- [ ] Ordinary Pokémon stop at level 100; shiny level purchases and stat scaling remain uncapped.
-- [ ] Partial +5/+10 purchases stop exactly at 100 for ordinary Pokémon.
-- [ ] Challenge caps restrict combat stats without boosting low-level Pokémon.
+- [ ] Ordinary PokÃ©mon stop at level 100; shiny level purchases and stat scaling remain uncapped.
+- [ ] Partial +5/+10 purchases stop exactly at 100 for ordinary PokÃ©mon.
+- [ ] Challenge caps restrict combat stats without boosting low-level PokÃ©mon.
 - [ ] Orbital count/speed/range, crit, range, recharge and cost previews agree with actual formulas.
 - [ ] Preserve 1.7 streams, special projectiles, platforms/passengers, weather, XL/XLV/XLH maps, statistics, cosmetics and item/form transitions.
 
 ## Shiny and egg behavior
 - [ ] Selected shiny feature rolls 1/30 for eggs, starters, challenge rewards and hidden acquisitions.
-- [ ] Reveal animation uses the Pokémon shiny state and preserves upstream reward text.
+- [ ] Reveal animation uses the PokÃ©mon shiny state and preserves upstream reward text.
 - [ ] All 571 species/form keys resolve normal and shiny art, using official assets where available.
 - [ ] Shiny enemies: 1/1000 roll, doubled HP/armor, two-heart damage, 1000x gold and defeat tracking.
-- [ ] Sprite and skin objects remain isolated between Pokémon, catalog definitions and Ditto transformations.
+- [ ] Sprite and skin objects remain isolated between PokÃ©mon, catalog definitions and Ditto transformations.
 - [ ] Egg shop uses exactly the 154 ordinary egg entries, excludes owned evolution lines and rejects secret/challenge entries.
 - [ ] Stale/empty pools never charge gold, and transfers preserve existing copies under both duplicate policies.
 - [ ] Editor operations never implicitly restock eggs; explicit reset retains its confirmation.
@@ -48,7 +48,7 @@ This is a behavior checklist for the verified 1.8.0 baseline. Historical impleme
 - [ ] Keep vanilla inventory sorting/tier indicators, cosmetic controls, portrait picker, settings and tooltip content.
 - [ ] Save/load labels, position persistence, gold limits/abbreviations, map hover counts and live Profile stats remain available.
 - [ ] Profile collection counts remain duplicate-aware; evolved forms count toward their obtainable line.
-- [ ] Unlockables includes 84 secret Pokémon, eight maps, two hidden items, the gift and 192 challenge rewards.
+- [ ] Unlockables includes 84 secret PokÃ©mon, eight maps, two hidden items, the gift and 192 challenge rewards.
 - [ ] Conditions and progress derive from real achievements/rewards/puzzle/save state. Do not grant future content.
 - [ ] New strings, fallback strings, button labels and shape/type labels cover all ten languages.
 
@@ -74,7 +74,7 @@ This is a behavior checklist for the verified 1.8.0 baseline. Historical impleme
 - [ ] Verify the published ZIP SHA256 and source commit/tag before local deployment and notification.
 
 ## Retained Windows 1.7.1 regressions
-- [ ] Unown A–Z/!/? forms preserve shiny state, metadata and placement through rename/save/reload.
+- [ ] Unown Aâ€“Z/!/? forms preserve shiny state, metadata and placement through rename/save/reload.
 - [ ] Heavy Metal rewards reach storage and missing already-unlocked secrets recover on startup.
 - [ ] Weather initializes and clears correctly; preserve Mega Glalie, Mega Steelix, Kyogre and balance fixes.
 - [ ] Preserve new filter entries, translated names, route mirror endpoint and item restrictions.
@@ -89,7 +89,7 @@ This is a behavior checklist for the verified 1.8.0 baseline. Historical impleme
 
 ## Windows 1.7.3 regressions
 
-- [ ] Check Mimikyu’s route trigger and the two boss achievement rewards in all ten languages.
+- [ ] Check Mimikyuâ€™s route trigger and the two boss achievement rewards in all ten languages.
 - [ ] Verify held-item sprites, shiny state, valid Mega loading and rejection of unrelated stones.
 - [ ] Check bonus MissingNo. and duplicate collection counts together with the collectible item total.
 
@@ -102,3 +102,12 @@ This is a behavior checklist for the verified 1.8.0 baseline. Historical impleme
 - [ ] Draft challenges reset draft presets without clearing ordinary saved teams.
 - [ ] Preserve vanilla orbital collision indexing alongside mod catch-up, orbital scaling and draw skipping.
 - [ ] Check all 54 new species/forms in normal and shiny state, including save/reload and art loading.
+
+## Windows 1.8.1 regressions
+
+- [ ] Mimikyu accepts Power Herb and uses its third-attack empowered hit; ordinary fifth-hit and nightmare behavior remain.
+- [ ] Speed Mint grants Defiant power in both tower recalculations and the stat-panel preview.
+- [ ] Spinda Cocktail rejects area, bombardment and aura attackers.
+- [ ] Range overlays follow passenger tower centers, including Drifblim carriers.
+- [ ] Christmas completion derives from earned Glastrier state; no new unlock conditions are invented.
+- [ ] Preserve upstream balance, Kartana audio, Route 11-1 tile metadata and ten-language boss labels.

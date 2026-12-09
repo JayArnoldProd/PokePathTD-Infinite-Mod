@@ -1,5 +1,5 @@
 {
-  "gameVersion": "1.8.0",
+  "gameVersion": "1.8.1",
   "items": {
     "ringTarget": {
       "id": "ringTarget",
@@ -2806,7 +2806,11 @@
           "precipiceBlades",
           "precipiceBladesMega"
         ],
-        "attackType": "aura",
+        "attackType": [
+          "area",
+          "bombardment",
+          "aura"
+        ],
         "orbital": true,
         "id": [
           19,
@@ -7957,7 +7961,8 @@
           192,
           223,
           281,
-          259
+          259,
+          254
         ]
       }
     },

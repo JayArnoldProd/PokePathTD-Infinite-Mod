@@ -718,7 +718,7 @@ export class Game {
         if (this.ranges) {
             [...this.main.area.towers, ...this.main.area.doubleTeamClones].forEach(tower => {
 				if (tower) {
-					tower.tile.drawRange(tower.tile.computeEffectiveRange(tower), tower.rangeType, tower.innerRange, tower.ability, tower?.pokemon?.item, true);
+					tower.tile.drawRange(tower.tile.computeEffectiveRange(tower, tower.center), tower.rangeType, tower.innerRange, tower.ability, tower?.pokemon?.item, true, tower.center);
 				}
 			});
 	    }

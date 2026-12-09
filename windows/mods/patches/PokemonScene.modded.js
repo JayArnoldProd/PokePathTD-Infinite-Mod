@@ -1161,6 +1161,7 @@ export class PokemonScene extends GameScene {
             case 'speedMint':
                 mulSpeed *= 1 - 0.3;
                 mulRange *= 1 - 0.2;
+                if (this.pokemon.ability.id === 'defiant') flatPower += 500;
                 break;
 
 	        case 'dampRock':

@@ -724,7 +724,7 @@ export class Tower extends Sprite {
 
         if (this.ability?.id === 'defiant' && [
             'zoomLens', 'quickPowder', 'quickClaw', 'scovillainSiracha', 'koffingJelly',
-            'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather'
+            'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather', 'speedMint'
         ].includes(this.pokemon?.item?.id)) {
             this.power += 500;
         }
@@ -1148,7 +1148,7 @@ export class Tower extends Sprite {
 
         if (this.ability?.id === 'defiant' && [
             'zoomLens', 'quickPowder', 'quickClaw', 'scovillainSiracha', 'koffingJelly',
-            'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather'
+            'dampRock', 'smoothRock', 'icyRock', 'heatRockWeather', 'speedMint'
         ].includes(this.pokemon?.item?.id)) {
             this.power += 500;
         }
@@ -7592,7 +7592,16 @@ export class Tower extends Sprite {
 
         this.shadowClawAttackCount++;
         const targetNightmare = target.statusEffects?.find(effect => effect.type === 'nightmare');
-        const empowered = this.shadowClawAttackCount % 5 === 0 || (targetNightmare?.stacks ?? 0) >= 10;
+
+        let empowered = false;
+
+        if (this.shadowClawAttackCount >= 5 || (this.pokemon?.item?.id === "powerHerb" && this.shadowClawAttackCount >= 3)) {
+            this.shadowClawAttackCount = 0;
+            empowered = true;
+        }
+
+        if ((targetNightmare?.stacks ?? 0) >= 10) empowered = true;
+
         const scale = empowered ? 1.5 : 1;
         const radius = 52 * scale;
         const angle = Math.atan2(

@@ -152,12 +152,12 @@ def main():
     print("\n[Checking game version compatibility...]")
     # Expected vanilla file sizes for the game version this mod targets
     EXPECTED_VANILLA_FILES = {
-        "src/js/game/Game.js":                  75924,
-        "src/js/game/component/Pokemon.js":     38777,
-        "src/js/game/scenes/PokemonScene.js":   87844,
-        "src/js/game/core/Area.js":             43355,
-        "src/js/game/core/Team.js":             2909,
-        "src/js/game/core/Box.js":              859,
+        "src/js/game/Game.js":                  73965,
+        "src/js/game/component/Pokemon.js":     37757,
+        "src/js/game/scenes/PokemonScene.js":   85797,
+        "src/js/game/core/Area.js":             41985,
+        "src/js/game/core/Team.js":             2834,
+        "src/js/game/core/Box.js":              829,
     }
 
     # Try vanilla backup first, then extracted files
@@ -179,12 +179,12 @@ def main():
 
     if vanilla_asar and vanilla_asar.exists():
         vanilla_size = vanilla_asar.stat().st_size
-        # Known vanilla asar size for Windows v1.8.0
-        expected_vanilla_asar_size = 188603250
+        # Known vanilla asar size for Windows v1.8.1
+        expected_vanilla_asar_size = 188409021
         version_ok = vanilla_size == expected_vanilla_asar_size
         check(f"Vanilla backup size ({vanilla_size:,} bytes)", version_ok,
-              f"Expected {expected_vanilla_asar_size:,} bytes for Windows v1.8.0.\n"
-              "      Your game may be a different version. This mod currently targets PokePath TD v1.8.0 on Windows.\n"
+              f"Expected {expected_vanilla_asar_size:,} bytes for Windows v1.8.1.\n"
+              "      Your game may be a different version. This mod currently targets PokePath TD v1.8.1 on Windows.\n"
               "      Update your game or download the matching mod version.")
         if not version_ok:
             all_good = False

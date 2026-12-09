@@ -1,11 +1,10 @@
 {
-    "version": "1.8.0",
-    "game_version": "1.8.0",
-    "release_date": "2026-12-07",
+    "version": "1.8.1",
+    "game_version": "1.8.1",
+    "release_date": "2026-12-09",
     "changes": [
-        "Supports the verified Windows 1.8.0 runtime",
-        "Adds boss and Christmas Unlockables with ten-language guidance",
-        "Updates official shiny art and editor catalogs",
-        "Preserves upstream combat fixes and existing feature selections"
+        "Supports the verified Windows 1.8.1 runtime",
+        "Retains upstream item, passenger-range, Christmas-map and balance fixes",
+        "Preserves all Pokemon, Unlockables and feature selections"
     ]
 }

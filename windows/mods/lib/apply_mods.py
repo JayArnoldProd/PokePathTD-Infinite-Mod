@@ -80,15 +80,15 @@ JS_ROOT = APP_EXTRACTED / "src" / "js"
 # If these don't match, the user likely has a different game version and
 # full-file-replacement patches (.modded.js) will break core gameplay.
 EXPECTED_VANILLA_FILES = {
-    "src/js/game/Game.js":                  75924,
-    "src/js/game/component/Pokemon.js":     38777,
-    "src/js/game/scenes/PokemonScene.js":   87844,
-    "src/js/game/core/Area.js":             43355,
-    "src/js/game/core/Team.js":             2909,
-    "src/js/game/core/Box.js":              859,
-    "src/js/game/component/Tower.js":       464225,
-    "src/js/game/component/Enemy.js":        128487,
-    "src/js/game/scenes/MenuScene.js":       58119,
+    "src/js/game/Game.js":                  73965,
+    "src/js/game/component/Pokemon.js":     37757,
+    "src/js/game/scenes/PokemonScene.js":   85797,
+    "src/js/game/core/Area.js":             41985,
+    "src/js/game/core/Team.js":             2834,
+    "src/js/game/core/Box.js":              829,
+    "src/js/game/component/Tower.js":       453541,
+    "src/js/game/component/Enemy.js":        125004,
+    "src/js/game/scenes/MenuScene.js":       56658,
 }
 
 def check_game_version_compatibility():

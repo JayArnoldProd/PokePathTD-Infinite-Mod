@@ -364,7 +364,8 @@ export class MapScene extends SectionScene {
             	(route.id === 32 && this.main.player.secrets['marshadow']) ||
             	(route.id === 33 && this.main.player.secrets['farfetchdGalar']) ||
             	(route.id === 35 && this.main.player.secrets['calyrex']) ||
-            	(route.id === 46 && this.main.player.secrets['spectrier'])
+                (route.id === 46 && this.main.player.secrets['spectrier']) ||
+                (route.id === 55 && this.main.player.secrets['glastrier'])
             ) {
                 element.style.borderColor = '#2d70e3';
                 record.parentElement.style.backgroundColor = 'var(--blue)';

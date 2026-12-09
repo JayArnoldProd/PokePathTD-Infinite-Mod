@@ -50,7 +50,7 @@ const CREDITS = {
 			"贡献者",
 			"Współautorzy"
 		],
-        content: ' <a href="https://bsky.app/profile/elle-loves-hugs.bsky.social" target="_blank" class="link-red">NOELLE</a> <br> <a href="https://x.com/gaudesp" target="_blank" class="link-red">Nox</a> <br> Raguto'
+        content: ' <a href="https://bsky.app/profile/elle-loves-hugs.bsky.social" target="_blank" class="link-red">NOELLE</a> <br> <a href="https://x.com/gaudesp" target="_blank" class="link-red">Nox</a> <br> Raguto <br> Arkning'
 	},
 	balance: {
 		label: [
@@ -747,7 +747,7 @@ export class MenuScene extends SectionScene {
 		this.importData = this.makeButton(content, 'menu-scene-import-data stroke', () => this.importScene.open());
 		this.syncExportDataButtonState();
 
-        this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.8.0` }).element;
+        this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.8.1` }).element;
 	}
 
 	syncExportDataButtonState() {
