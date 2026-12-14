@@ -1,6 +1,6 @@
-# Windows 1.8.1 feature and compatibility checklist
+# Windows 1.8.2 feature and compatibility checklist
 
-This is a behavior checklist for the verified 1.8.1 baseline. Historical implementation details are available in Git history. Do not restore obsolete patches merely to match an older checklist: compare clean upstream source first, preserve selected user behavior, and test the resulting combinations.
+This is a behavior checklist for the verified 1.8.2 baseline. Historical implementation details are available in Git history. Do not restore obsolete patches merely to match an older checklist: compare clean upstream source first, preserve selected user behavior, and test the resulting combinations.
 
 ## Installation and saves
 - [ ] Verify the downloaded runtime version, clean ASAR hash, all skipped official devlogs and source differences.
@@ -111,3 +111,10 @@ This is a behavior checklist for the verified 1.8.1 baseline. Historical impleme
 - [ ] Range overlays follow passenger tower centers, including Drifblim carriers.
 - [ ] Christmas completion derives from earned Glastrier state; no new unlock conditions are invented.
 - [ ] Preserve upstream balance, Kartana audio, Route 11-1 tile metadata and ten-language boss labels.
+
+## Windows 1.8.2 regressions
+
+- [ ] Check Mega Banette and Mega Medicham tile eligibility and first-round Draft picks for Lunala, Spectrier and Unown.
+- [ ] Verify Moxie stacks, Grim Neigh critical hits for passengers and Spectrier, and Seed Flare healing and shot counts.
+- [ ] Check that Telepathy and Mega Telepathy skip Squishy Toy swaps but still swap real enemies.
+- [ ] Test Steel Beam once per beam after six distinct targets, including the one-heart floor, with and without Delta Time under Vanilla Bug Fixes.

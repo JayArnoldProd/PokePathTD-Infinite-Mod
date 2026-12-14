@@ -1,10 +1,10 @@
 {
-    "version": "1.8.1",
-    "game_version": "1.8.1",
-    "release_date": "2026-12-09",
+    "version": "1.8.2",
+    "game_version": "1.8.2",
+    "release_date": "2026-12-14",
     "changes": [
-        "Supports the verified Windows 1.8.1 runtime",
-        "Retains upstream item, passenger-range, Christmas-map and balance fixes",
-        "Preserves all Pokemon, Unlockables and feature selections"
+        "Supports the verified Windows 1.8.2 runtime",
+        "Retains vanilla Mega placement, Draft, Moxie, Telepathy, Spectrier and Shaymin changes",
+        "Fixes Steel Beam recoil after hitting six enemies with Vanilla Bug Fixes or Delta Time enabled"
     ]
 }

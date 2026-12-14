@@ -2116,7 +2116,7 @@ if (shouldDraw && !this._skipDraw) {
 				let baseHealChance = 0.05;
 				if (['soulHeartReactor', 'bitterBlade'].includes(ability?.id)) baseHealChance = 0.01;
                 if (['oblivionWing'].includes(ability?.id)) baseHealChance = 0.1;
-				else if (pokemon?.item?.id == 'seedFlare') baseHealChance = 0.02;
+				else if (ability?.id === 'seedFlare') baseHealChance = 0.02;
 				else if (pokemon?.item?.id == 'auspiciousArmor') baseHealChance = 0.002;
 
 				const uses = this.main.area.healUsed[pokemon?.id] ?? 0;

@@ -747,7 +747,7 @@ export class MenuScene extends SectionScene {
 		this.importData = this.makeButton(content, 'menu-scene-import-data stroke', () => this.importScene.open());
 		this.syncExportDataButtonState();
 
-        this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.8.1` }).element;
+        this.version = new Element(section, { className: 'menu-scene-version stroke', text: `v 1.8.2` }).element;
 	}
 
 	syncExportDataButtonState() {

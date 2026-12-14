@@ -179,12 +179,12 @@ def main():
 
     if vanilla_asar and vanilla_asar.exists():
         vanilla_size = vanilla_asar.stat().st_size
-        # Known vanilla asar size for Windows v1.8.1
-        expected_vanilla_asar_size = 188409021
+        # Known vanilla asar size for Windows v1.8.2
+        expected_vanilla_asar_size = 188409986
         version_ok = vanilla_size == expected_vanilla_asar_size
         check(f"Vanilla backup size ({vanilla_size:,} bytes)", version_ok,
-              f"Expected {expected_vanilla_asar_size:,} bytes for Windows v1.8.1.\n"
-              "      Your game may be a different version. This mod currently targets PokePath TD v1.8.1 on Windows.\n"
+              f"Expected {expected_vanilla_asar_size:,} bytes for Windows v1.8.2.\n"
+              "      Your game may be a different version. This mod currently targets PokePath TD v1.8.2 on Windows.\n"
               "      Update your game or download the matching mod version.")
         if not version_ok:
             all_good = False

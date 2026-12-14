@@ -1993,10 +1993,12 @@ export class Projectile extends Sprite {
         finalDamage = this.tower?.getShadowClawDamage(this.enemy, finalDamage) ?? finalDamage;
         
         let telepathySwapTarget = null;
-        if (this.tower?.ability?.id === 'telepathy') {
-            this.tower.main.area.swapEnemyPositions(this.enemy);
-        } else if (this.tower?.ability?.id === 'telepathyMega') {
-            telepathySwapTarget = this.tower.main.area.swapEnemyPositions(this.enemy, 'highestDurability');
+        if (!this.enemy.isSquishyToyTarget) {
+            if (this.tower?.ability?.id === 'telepathy') {
+                this.tower.main.area.swapEnemyPositions(this.enemy);
+            } else if (this.tower?.ability?.id === 'telepathyMega') {
+                telepathySwapTarget = this.tower.main.area.swapEnemyPositions(this.enemy, 'highestDurability');
+            }
         }
 
         const targetWasStunned = Boolean(this.enemy.stunned || this.enemy.statusEffects?.some(effect =>

@@ -86,8 +86,8 @@ EXPECTED_VANILLA_FILES = {
     "src/js/game/core/Area.js":             41985,
     "src/js/game/core/Team.js":             2834,
     "src/js/game/core/Box.js":              829,
-    "src/js/game/component/Tower.js":       453541,
-    "src/js/game/component/Enemy.js":        125004,
+    "src/js/game/component/Tower.js":       454414,
+    "src/js/game/component/Enemy.js":        124999,
     "src/js/game/scenes/MenuScene.js":       56658,
 }
 
@@ -432,8 +432,8 @@ MOD_FEATURES = {
     },
     'vanilla_fixes': {
         'name': 'Vanilla Bug Fixes',
-        'description': 'Challenge level cap fix (no boost), Pokemon sprite-isolation fix, projectile retargeting, off-screen cleanup, Shell Bell / Clefairy Doll tracking',
-        'functions': ['apply_pokemon_sprite_isolation_fix', 'apply_challenge_levelcap_fix', 'apply_orbital_tower_guard', 'apply_projectile_retarget_fix', 'apply_offscreen_target_fix', 'apply_shellbell_fix'],
+        'description': 'Challenge level cap fix (no boost), Pokemon sprite-isolation fix, projectile retargeting, off-screen cleanup, Steel Beam health cost, Shell Bell / Clefairy Doll tracking',
+        'functions': ['apply_pokemon_sprite_isolation_fix', 'apply_challenge_levelcap_fix', 'apply_steel_beam_fix', 'apply_orbital_tower_guard', 'apply_projectile_retarget_fix', 'apply_offscreen_target_fix', 'apply_shellbell_fix'],
         'default': True,
     },
     'allow_dupes': {
@@ -1510,6 +1510,24 @@ def apply_tower_deltatime():
 
     copy_modded_file(modded_file, path)
     log_success("Tower.js: Delta time fix (full file replacement)")
+    return True
+
+
+def apply_steel_beam_fix():
+    """Use the owning tower's game when a beam hits more than five enemies."""
+    path = JS_ROOT / 'game/component/Tower.js'
+    content = read_file(path)
+    marker = "                this._steelBeamLogged = true;\n"
+    check = "                if (main.player.health[main.area.routeNumber] > 1) {"
+    fixed = marker + "                const main = this.tower.main;\n" + check
+    if fixed in content:
+        log_skip("Tower.js: Steel Beam already fixed")
+        return True
+    if content.count(marker + check) != 1:
+        log_fail("Tower.js: Steel Beam", "Missing or ambiguous health check")
+        return False
+    write_file(path, content.replace(marker + check, fixed, 1))
+    log_success("Tower.js: Steel Beam health cost")
     return True
 
 

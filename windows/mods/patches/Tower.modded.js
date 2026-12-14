@@ -3233,6 +3233,24 @@ export class Tower extends Sprite {
             this.ctx.restore();
         }   
 
+        if (this.ability?.id === 'moxie') {
+            const stacks = this.main.area.moxieUsers[this.pokemon.id] || 0;
+            if (stacks > 0) {
+                const y = this.position.y + offsetY - 8 + passengerOffset;
+
+                this.ctx.save();
+                this.ctx.font = 'bold 8px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.textBaseline = 'bottom';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeStyle = '#000';
+                this.ctx.strokeText(`x${stacks}`, this.center.x, y);
+                this.ctx.fillStyle = '#fff';
+                this.ctx.fillText(`x${stacks}`, this.center.x, y);
+                this.ctx.restore();
+            }
+        }
+
         if (this.attackType === 'stream' && this.stream?.active) {
             const flame = this.stream;
             const ctx = this.ctx;
@@ -6480,7 +6498,7 @@ export class Tower extends Sprite {
             if (this.pokemon?.item?.id == 'choiceScarf') maxShots = 1;
             if (this.pokemon?.item?.id == 'zoomLens' && this.pokemon?.ability?.id == 'simple') maxShots = 3;
             if (this.pokemon?.item?.id == 'cherryBlossom') maxShots = 3;
-            if (this.ability.id === 'seedFlare') maxShots = Math.min(3, this.main.area.heartScale);
+            if (this.ability.id === 'seedFlare') maxShots = 1 + Math.min(2, this.main.area.heartScale);
             if (this.ability?.id === 'rhythmChange') maxShots = 1;
             if (this.ability?.id === 'aerochorro') maxShots = 1;
 
@@ -7459,6 +7477,10 @@ export class Tower extends Sprite {
         if ([165, 175, 176, 233].includes(this.pokemon.id)) {
             if (this.main.area.heartOfSteel) critical += (this.main.area.hitsReceived > 0) ? 15 : 5;
             //if (this.main.area.sacredSword) critical += Math.ceil(critical * 1.1);
+        }
+
+        if (this.ability?.id === 'grimNeigh' || this.carriedBy === 'grimNeigh') {
+            critical += this.main.area.defeatedEnemiesWave;
         }
 
         if (this.ability?.id === 'ceaselessEdge') critical = Math.min(90, critical);
@@ -9756,9 +9778,10 @@ class Beam {
 
             if (this.tower?.ability?.id === 'steelBeam' && !this._steelBeamLogged && this.hitEnemiesSet.size > 5) {
                 this._steelBeamLogged = true;
-                if (this.main.player.health[this.main.area.routeNumber] > 1) {
-                    this.main.player.getDamaged(1);
-                    this.main.area.hitsReceived++;
+                const main = this.tower.main;
+                if (main.player.health[main.area.routeNumber] > 1) {
+                    main.player.getDamaged(1);
+                    main.area.hitsReceived++;
                 }   
             }
         }
