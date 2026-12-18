@@ -448,7 +448,46 @@ MOD_FEATURES = {
         'functions': ['apply_devtools_shortcut'],
         'default': True,
     },
+    'leaderboard': {
+        'name': 'Leaderboard',
+        'description': 'Select alone for Vanilla with optional online scores. Select all for local INFINITE records. Online INFINITE uses the portable League build with Retroid balance. Mixed selections disable records.',
+        'functions': [],
+        'default': False,
+    },
 }
+
+def leaderboard_category(selected):
+    if set(selected) == {'leaderboard'}:
+        return 'classic'
+    if set(selected) == set(MOD_FEATURES):
+        return 'infinite'
+    return None
+
+def apply_leaderboard(category):
+    if category not in ('classic', 'infinite'):
+        raise ValueError('Invalid leaderboard category')
+    path = JS_ROOT / 'game' / 'Main.js'
+    source = read_file(path)
+    marker = 'this.load();'
+    if source.count(marker) != 1:
+        raise ValueError('Unknown game initialization')
+    shutil.copyfile(MODS_DIR / 'patches' / 'Records.js', path.with_name('Records.js'))
+    source = "import { mountRecords } from './Records.js';\n" + source
+    # The legacy Windows INFINITE install uses different progression and has
+    # no Camp. Only the paired portable edition shares Retroid's online rules.
+    setup = ''
+    if category == 'classic':
+        shutil.copyfile(MODS_DIR / 'patches' / 'League.js', path.with_name('League.js'))
+        source = "import { createLeague } from './League.js';\n" + source
+        setup = "\n        this.league = createLeague('vanilla-win-182',this);"
+    write_file(path, source.replace(marker, marker + setup + f"\n        mountRecords(this, '{category}');"))
+    if category == 'classic':
+        try:
+            from .league_build import install_classic
+        except ImportError:
+            from league_build import install_classic
+        install_classic(APP_EXTRACTED, MODS_DIR / 'patches')
+    log_success('Local leaderboard (' + category + ')')
 
 def log_success(name):
     applied_mods.append(name)
@@ -548,6 +587,12 @@ def apply_map_record_uncap():
     if old_preview_line in content:
         content = content.replace(old_preview_line, new_preview_block)
         changed = True
+
+    # Closing the editor can return directly to an endless wave.
+    editor = JS_ROOT / "game/scenes/EditorScene.js"
+    editor_content = read_file(editor)
+    lookup = 'this.main.area.waves[this.main.area.waveNumber].preview[0]'
+    write_file(editor, editor_content.replace(lookup, 'this.main.area.getWavePreview(this.main.area.waveNumber)'))
 
     if changed:
         write_file(path, content)
@@ -816,6 +861,45 @@ def apply_ui_mods():
 
     log_fail("UI.js: mods - modded file not found")
     return False
+
+def apply_wave_forecast(shiny_enemies):
+    """Share only the wave panel with standalone Endless and Shiny Enemies."""
+    path = JS_ROOT / 'game/UI.js'
+    content = read_file(path)
+    flag = 'shinyEnemyForecast = false;'
+    if flag not in content:
+        source = read_file(MODS_DIR / 'patches/UI.modded.js')
+        helpers = source[source.index('\t// Forecast methods'):source.index('\trender() {')]
+        start, end = '\tdisplayEnemyInfo(', '\tcountPokemon('
+        panel = source[source.index(start):source.index(end)]
+        content = content[:content.index(start)] + helpers + panel + content[content.index(end):]
+        lookup = 'this.main.area.waves[this.main.area.waveNumber].preview'
+        if content.count(lookup) != 2:
+            raise ValueError('Unexpected stock wave lookup in UI.js')
+        content = content.replace(lookup, 'this.getCurrentWavePreviewList()')
+    if shiny_enemies:
+        content = content.replace(flag, 'shinyEnemyForecast = true;', 1)
+    write_file(path, content)
+    log_success('UI.js: Wave forecast')
+
+
+def apply_endless_queue():
+    """Stock Game lacks the two deferred-spawn hooks present in the enhanced loop."""
+    path = JS_ROOT / 'game/Game.js'
+    content = read_file(path)
+    if 'this.main.area.tickSpawnQueue(stepDelta)' in content:
+        return
+    tick = 'this.main.area.updateSpikeZones(stepDelta);\n\t\t    }'
+    complete = 'this.main.area.waveActive && this.main.area.enemies.length === 0'
+    if content.count(tick) != 1 or content.count(complete) != 1:
+        raise ValueError('Unexpected Game.js substep or wave completion check')
+    content = content.replace(tick, tick + """
+            if (!this.stopped && this.main.area._spawnQueue.length) {
+                this.main.area.tickSpawnQueue(stepDelta);
+            }""")
+    write_file(path, content.replace(complete, complete + ' && !this.main.area._spawnQueue.length'))
+    log_success('Game.js: Deferred endless spawns')
+
 
 # ============================================================================
 # GAME.JS - Pause Micromanagement (surgical patch on Game.js)
@@ -2759,7 +2843,7 @@ def apply_hidden_items():
     return True
 
 
-def apply_modded_userdata_redirect():
+def apply_modded_userdata_redirect(profile='pokePathTD_Electron_modded'):
     """Inject app.setPath('userData', ...) into Electron main.js to redirect saves to modded location."""
     path = APP_EXTRACTED / "main.js"
     content = read_file(path)
@@ -2807,8 +2891,8 @@ app.setPath('userData', moddedPath);
         # No electron require found, prepend the full injection
         content = inject_code + "\n" + content
 
-    write_file(path, content)
-    log_success("main.js: userData redirect to pokePathTD_Electron_modded")
+    write_file(path, content.replace('pokePathTD_Electron_modded', profile))
+    log_success("main.js: userData redirect to " + profile)
     return True
 
 
@@ -2901,6 +2985,8 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
     # Some features patch the same file (Enemy.js); full-file bases must land before
     # optional surgical add-ons so partial installs remain composable.
     selected_set = set(selected_features)
+    board = leaderboard_category(selected_set) if 'leaderboard' in selected_set else None
+    classic = board == 'classic'
     functions_to_call = []
     for feature_key in MOD_FEATURES:
         if feature_key in selected_set:
@@ -2923,7 +3009,7 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
     current = 0
 
     # Common translations contain labels only, so partial selections retain their UI strings.
-    if selected_features:
+    if selected_features and not classic:
         copy_modded_file(MODS_DIR / "patches/text.modded.js", JS_ROOT / "file/text.js")
 
     # Step 3: Apply selected mods
@@ -2945,17 +3031,37 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
         else:
             failed_mods.append(f"{func_name}: function not found")
 
+    # Install after full replacements, without enabling unrelated QoL or speed options.
+    try:
+        if selected_set & {'endless', 'shiny_enemies'}:
+            apply_wave_forecast('shiny_enemies' in selected_set)
+        if 'endless' in selected_set:
+            apply_endless_queue()
+    except Exception as e:
+        failed_mods.append(f"wave forecast dependencies: {e}")
+
+    if board:
+        try:
+            apply_leaderboard(board)
+        except Exception as e:
+            failed_mods.append(f"Local leaderboard: {e}")
+    elif 'leaderboard' in selected_set:
+        log_skip("Local leaderboard disabled for a mixed selection")
+
     # Step 4: Always apply userData redirect when any mod is selected
     if selected_features:
         if progress_callback:
             progress_callback(current + 1, total, "Applying userData redirect...")
         try:
-            apply_modded_userdata_redirect()
+            if classic:
+                apply_modded_userdata_redirect('pokePathTD_Electron_classic_records')
+            else:
+                apply_modded_userdata_redirect()
         except Exception as e:
             failed_mods.append(f"userData redirect: {str(e)}")
 
     # Never delete saved Pokemon when changing feature selections.
-    if selected_features:
+    if selected_features and not classic:
         try:
             safety_ok = apply_allow_dupes()
             if 'allow_dupes' not in selected_features:
@@ -2968,7 +3074,7 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
             return False, applied_mods.copy(), failed_mods.copy()
 
     # Step 4bb: Keep Ditto synced with the current first party slot for all install combinations.
-    if selected_features:
+    if selected_features and not classic:
         try:
             apply_ditto_party_refresh()
         except Exception as e:
@@ -2977,7 +3083,7 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
     # Step 4c: Apply wave clamp + star display cap if Endless Mode is NOT selected
     # Prevents crashes when a save has wave > 100 but Endless isn't installed
     # Also caps star display so endless records don't inflate the total
-    if 'endless' not in selected_features:
+    if 'endless' not in selected_features and not classic:
         try:
             apply_wave_clamp()
         except Exception as e:
@@ -3012,7 +3118,10 @@ def apply_selected_mods(selected_features: list, progress_callback=None):
             except ImportError:
                 import save_manager
             importlib.reload(save_manager)
-            save_ok, save_msg = save_manager.setup_modded_saves()
+            if classic:
+                save_ok, save_msg = True, 'Isolated Classic profile'
+            else:
+                save_ok, save_msg = save_manager.setup_modded_saves()
             save_manager.set_mod_flag()
             # Write installed features manifest for save editor
             import json
@@ -3416,6 +3525,7 @@ def main():
     apply_endless_checkpoints()
     apply_enemy_scaling()
     apply_enemy_shiny_spawn()
+    apply_wave_forecast(True)
     apply_tower_deltatime()
     apply_orbital_tower_guard()
     apply_projectile_scaling()
@@ -3513,7 +3623,8 @@ def main():
             # Write installed features manifest (all features when using main())
             try:
                 import json
-                all_features = list(MOD_FEATURES.keys())
+                # The legacy patch sequence omits some optional features.
+                all_features = [key for key in MOD_FEATURES if key != 'leaderboard']
                 features_path = MODS_DIR / 'installed_features.json'
                 with open(features_path, 'w') as f:
                     json.dump(all_features, f)

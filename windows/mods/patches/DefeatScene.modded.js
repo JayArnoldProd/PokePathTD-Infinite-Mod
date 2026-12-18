@@ -13,9 +13,6 @@ export class DefeatScene extends GameScene {
 
 		this.header.removeChild(this.closeButton);
 		this.render();
-		// MOD: Endless checkpoints - checkpoints every 50 waves after 100
-		this.saveWaveRetry = [25, 50, 75];
-		//this.saveWaveRetryExtra = [25, 50, 51, 75];
 		this.savedWave = 0;
 	}
 
@@ -247,34 +244,10 @@ export class DefeatScene extends GameScene {
 		if (!this.main.area.isCustom) saveData(this.main.player, this.main.team, this.main.box, this.main.area, this.main.shop, this.main.teamManager);
 	}
 
-	// MOD: Extended checkpoints for endless mode - every 50 waves after 100
 	getRetryWave() {
-		// Generate dynamic checkpoints for endless mode
 		const wave = this.main.area.waveNumber;
-
-		// Build checkpoint list dynamically
-		let checkpoints = [25, 50, 75];
-
-		// MOD: Add checkpoints every 50 waves for endless mode (100, 150, 200, etc.)
-		if (wave > 100) {
-			// Add checkpoint at 100
-			checkpoints.push(100);
-			// Add checkpoints every 50 waves after 100
-			let checkpoint = 150;
-			while (checkpoint <= wave) {
-				checkpoints.push(checkpoint);
-				checkpoint += 50;
-			}
-		}
-
-		this.savedWave = 0;
-		for (let i = 0; i < checkpoints.length; i++) {
-		    if (checkpoints[i] <= wave) {
-			this.savedWave = checkpoints[i];
-		    } else {
-			break;
-		}
-	    }
+		// At exactly 100 the last normal checkpoint is still 75.
+		this.savedWave = wave > 100 ? Math.floor(wave / 50) * 50 : Math.min(75, Math.floor(wave / 25) * 25);
 	}
 
 	getRetryText(lang) {

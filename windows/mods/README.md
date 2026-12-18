@@ -23,6 +23,14 @@ Endless waves, optional 10x speed, paused micromanagement, shiny improvements an
 
 ## 🎮 Features
 
+### Community leaderboard
+
+Use **Leaderboard** alone for Vanilla, or select every option including duplicates and developer tools for local INFINITE. Mixed selections disable the board. Restore vanilla to remove all modifications. Vanilla with the board has a dedicated `pokePathTD_Electron_classic_records` profile. The installer leaves the regular and modded saves separate.
+
+Open **Records** under the portrait. Local records stay on this device. In Vanilla, tap **Online** to see the [public standings](https://path-td-league.jayarnold.chatgpt.site/). Online INFINITE uses the portable Windows League edition, which shares the Pocket's combat and Camp code. Open **Camp → Leaderboard → Online** in that build. Its profile is separate from the desktop mod manager.
+
+Choose **Join → Start ranked** to create a separate server campaign. Choose a starter. Hatch eggs, defeat bosses and complete route challenges. Use **Bag & shop** to manage held items and see upcoming rewards. Place, move, upgrade and recall towers during combat. The server timestamps each order and verifies the result. Your local save and Camp rewards stay separate. **Erase** permanently removes both seasons of ranked progress and scores for your edition. See the [player guide](../../league/PLAY.md).
+
 ### ⚡ Speed Options
 - **1x / 1.5x / 2x / 3x / 5x / 10x** with the speed feature; otherwise keeps vanilla speeds and the Roses item behavior
 - Speed button shows current multiplier text

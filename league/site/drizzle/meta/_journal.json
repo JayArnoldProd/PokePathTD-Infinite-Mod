@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797610660291,
+      "tag": "0000_lovely_captain_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797613043512,
+      "tag": "0001_ranked_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797616535044,
+      "tag": "0002_verified_campaign",
+      "breakpoints": true
+    }
+  ]
+}

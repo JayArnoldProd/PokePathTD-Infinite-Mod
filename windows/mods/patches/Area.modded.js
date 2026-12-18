@@ -1188,11 +1188,7 @@ export class Area {
 		})
 	}
 
-	// MOD: Effective wavesPast100 - linear up to wave 1000, then 4x compressed
-	// Keeps waves 100-1000 identical, but stretches 1000+ so current wave 2000 = new wave 5000
-	// MOD: Flat /2 compression past wave 1000 — smooth difficulty ramp
-	// Wave 100-1000: linear (unchanged, ewp 0-900)
-	// Wave 1000+: /2 compression (wave 2000 ewp=1400, wave 5000 ewp=2900, wave 10000 ewp=5400)
+	// Waves past 1,000 contribute half a step to the growth curves.
 	getEffectiveWP(wavesPast100) {
 		if (wavesPast100 <= 900) return wavesPast100;
 		return 900 + (wavesPast100 - 900) / 2;
@@ -1259,16 +1255,8 @@ export class Area {
 	    }
 	}
 
-	// ENDLESS MODE: POWER BUDGET SYSTEM - Generate waves 101+
-	// Targets: Wave 700 = ~75k HP avg, Wave 1600 = ~1M HP avg
-	spawnEndlessWave() {
-		const wave = this.waveNumber;
-
-		// Boss wave every 100 (200, 300, 400...)
-		if (wave % 100 === 0) {
-			return this.spawnEndlessBossWave();
-		}
-
+	// Build the deterministic part once per wave, before choosing a lane or rolling shinies.
+	getEndlessWavePlan(wave) {
 		// === GET WAVE PREVIEW ENEMIES ===
 		const templateWaveNum = ((wave - 1) % 100) + 1;
 		const waveData = this.waves[templateWaveNum] || this.waves[1];
@@ -1277,15 +1265,13 @@ export class Area {
 		// === HP SCALING (exponential early, polynomial tail) ===
 		// Balanced so level N Pokemon can roughly reach wave N
 		const wavesPast100 = wave - 100;
-		// MOD: Effective wp — identical up to wave 1000, then 4x compressed
-		// Current wave 2000 difficulty = new wave 5000 difficulty
 		const ewp = this.getEffectiveWP(wavesPast100);
 		const baseBudget = 160000;
 		let hpMult;
 		if (ewp <= 1300) {
 			hpMult = Math.pow(1.00558, ewp);
 		} else {
-			const base = Math.pow(1.00558, 1300); // anchor at wave 1400
+			const base = Math.pow(1.00558, 1300); // anchor at wave 1800
 			const extra = ewp - 1300;
 			hpMult = base * Math.pow(extra / 100 + 1, 0.6);
 		}
@@ -1310,10 +1296,7 @@ export class Area {
 		};
 		let rngCounter = 0;
 
-		// === BUILD ENEMY LIST WITH ELITE INJECTION ===
-		const enemies = [];
-
-		// Distribute enemies inversely by HP (matches UI display exactly)
+		// Split the budget inversely by base HP. Keep the original rounding order.
 		const hpValues = wavePreview.map(p => p.hp || 100);
 		const inverseHp = hpValues.map(hp => 1 / hp);
 		const totalInverse = inverseHp.reduce((a, b) => a + b, 0);
@@ -1324,46 +1307,60 @@ export class Area {
 		wavePreview.forEach((p, idx) => {
 			totalBaseHp += (p.hp || 100) * enemyCounts[idx];
 		});
-		const hpScaleFactor = powerBudget / totalBaseHp;
+		const hpScaleFactor = totalBaseHp ? powerBudget / totalBaseHp : 1;
 
-		// MOD: Minimum per-enemy HP floor â€" ensures difficulty never drops when the
-		// wave cycle resets (e.g. wave 201 template 1 enemies must be at least as
-		// tough as wave 200 template 100 enemies). Floor = budget / enemy count,
-		// so a cycle-start swarm of Rattata each has comparable HP to a single
-		// endgame enemy from the previous cycle's end.
 		const minHpPerEnemy = Math.floor(powerBudget / totalEnemyCount);
+		const tankiest = wavePreview.reduce((a, b) =>
+			(a.hp || 0) + (a.armor || 0) > (b.hp || 0) + (b.armor || 0) ? a : b, wavePreview[0]);
 
-		// Split each type's count into base/elite/champion for variety
-		const tankiest = wavePreview.reduce((a, b) => ((a.hp || 0) + (a.armor || 0) > (b.hp || 0) + (b.armor || 0)) ? a : b);
-
-		wavePreview.forEach((template, typeIdx) => {
-			const count = enemyCounts[typeIdx];
-			// For the tankiest type, promote some to elite/champion
-			if (template === tankiest && count >= 4) {
-				const championCount = Math.floor(count * 0.1);
-				const eliteCount = Math.floor(count * 0.2);
-				const baseCount = count - eliteCount - championCount;
-				for (let i = 0; i < baseCount; i++) enemies.push({ template, isChampion: false });
-				for (let i = 0; i < eliteCount; i++) enemies.push({ template, isElite: true });
-				for (let i = 0; i < championCount; i++) enemies.push({ template, isChampion: true });
-			} else {
-				for (let i = 0; i < count; i++) enemies.push({ template, isChampion: false });
-			}
+		const order = [];
+		const groups = wavePreview.map((template, index) => {
+			const count = enemyCounts[index];
+			const elite = template === tankiest ? Math.floor(count * 0.2) : 0;
+			const champion = template === tankiest ? Math.floor(count * 0.1) : 0;
+			const baseHp = Math.floor(Math.max(template.hp, template.hp * hpScaleFactor, minHpPerEnemy));
+			const baseArmor = Math.floor((template.armor || 0) * (1 + 0.03 * ewp)) || Math.floor(baseHp * 0.05);
+			const variants = [];
+			const addVariant = (kind, amount, hp, armor) => {
+				if (!amount) return;
+				const enemy = {
+					...template, hp, armor,
+					speed: template.speed * speedMult,
+					regeneration: Math.max(template.regeneration || 0, Math.floor(hp * regenScale)),
+					gold: Math.floor(template.gold * (1 + wavesPast100 * 0.11))
+				};
+				const variant = { kind, count: amount, enemy, invisibleCount: 0 };
+				variants.push(variant);
+				for (let i = 0; i < amount; i++) order.push({ variant });
+			};
+			addVariant('ordinary', count - elite - champion, baseHp, baseArmor);
+			addVariant('elite', elite, baseHp * 2, Math.floor(baseArmor * 1.5));
+			addVariant('champion', champion, baseHp * 3, baseArmor * 2);
+			return { template, count, variants };
 		});
 
-		// Shuffle enemies for variety
-		for (let i = enemies.length - 1; i > 0; i--) {
+		// The visibility cap applies to individuals in seeded spawn order, not species.
+		for (let i = order.length - 1; i > 0; i--) {
 			const j = Math.floor(rng(rngCounter++) * (i + 1));
-			[enemies[i], enemies[j]] = [enemies[j], enemies[i]];
+			[order[i], order[j]] = [order[j], order[i]];
 		}
+		let remaining = Math.floor(1000 * wavesPast100 / (wavesPast100 + 6000));
+		for (const entry of order) {
+			entry.invisible = !!entry.variant.enemy.invisible && remaining > 0;
+			if (entry.invisible) {
+				entry.variant.invisibleCount++;
+				remaining--;
+			}
+		}
+		const slowest = wavePreview.reduce((min, p) => Math.min(min, p.speed || 1), Infinity);
+		return { groups, order, lane: rng(rngCounter), baseSpeed: slowest * speedMult };
+	}
 
-		// MOD: Invisible enemy cap - asymptotically approaches 1000 but starts low
-		// Prevents all-invisible waves from being unbeatable
-		// Formula: cap = 1000 * wavesPast100 / (wavesPast100 + 6000)
-		// Wave 200: 16 | Wave 500: 62 | Wave 1000: 130 | Wave 1175: 151
-		// Wave 2000: 240 | Wave 5000: 449 | Wave 10000: 622
-		const invisCap = Math.floor(1000 * wavesPast100 / (wavesPast100 + 6000));
-		let invisCount = 0;
+	spawnEndlessWave() {
+		const wave = this.waveNumber;
+		if (wave % 100 === 0) return this.spawnEndlessBossWave();
+		const { order, lane, baseSpeed } = this.getEndlessWavePlan(wave);
+		const wavesPast100 = wave - 100;
 
 		// === SPACING ===
 		// MOD: Stack multiple enemies at the same spawn point so they arrive as packs.
@@ -1377,57 +1374,10 @@ export class Area {
 		const stackSize = Math.min(3, 1 + Math.floor(wavesPast100 / 500));
 		const slotGap = Math.max(15, 25 - Math.floor(wavesPast100 / 200));
 
-		const waypointEnemy = this.waypoints[Math.floor(rng(rngCounter++) * this.waypoints.length)];
-
-		// MOD: Deferred spawning — only create Enemy objects when they'd be near the screen.
-		// At wave 5000 with 5900 enemies, creating all at once causes lag at wave start.
-		// Instead, queue spawn descriptors sorted by xOffset and spawn them as the wave progresses.
+		const waypointEnemy = this.waypoints[Math.floor(lane * this.waypoints.length)];
 		const spawnDescriptors = [];
-
-		enemies.forEach((entry, i) => {
-			if (!entry || !entry.template) return;
-
-			const { template, isElite, isChampion } = entry;
-
-			let scaledHp = Math.floor(Math.max(template.hp, template.hp * hpScaleFactor, minHpPerEnemy));
-			// MOD: All endless enemies get minimum 5% HP as armor if base armor is 0
-			let scaledArmor = Math.floor((template.armor || 0) * (1 + 0.03 * ewp));
-			if (scaledArmor === 0) {
-				scaledArmor = Math.floor(scaledHp * 0.05);
-			}
-
-			if (isElite) {
-				scaledHp = Math.floor(scaledHp * 2);
-				scaledArmor = Math.floor(scaledArmor * 1.5);
-			}
-			if (isChampion) {
-				scaledHp = Math.floor(scaledHp * 3);
-				scaledArmor = Math.floor(scaledArmor * 2);
-			}
-
-			// MOD: Speed and regeneration scale with wave — flat % of max HP, no cap
-			const scaledSpeed = template.speed * speedMult;
-			const scaledRegen = Math.floor(scaledHp * regenScale);
-
-			// MOD: Cap invisible enemies per wave - excess become visible
-			let isInvisible = template.invisible || false;
-			if (isInvisible) {
-				if (invisCount < invisCap) {
-					invisCount++;
-				} else {
-					isInvisible = false;
-				}
-			}
-
-			const scaledEnemy = {
-				...template,
-				hp: scaledHp,
-				armor: scaledArmor,
-				speed: scaledSpeed,
-				invisible: isInvisible,
-				regeneration: Math.max(template.regeneration || 0, scaledRegen),
-				gold: Math.floor(template.gold * (1 + wavesPast100 * 0.11))
-			};
+		order.forEach(({ variant, invisible }, i) => {
+			const scaledEnemy = { ...variant.enemy, invisible };
 
 			// Enemies within the same stack share the same spawn slot (same x position)
 			const slotIndex = Math.floor(i / stackSize);
@@ -1465,8 +1415,7 @@ export class Area {
 		this._spawnElapsed = 0;
 		// Store SLOWEST enemy speed for spawn timing — ensures no enemy spawns late
 		// Enemy speed is in px per (1000/60)ms frame, so the slowest base speed governs timing
-		const slowestBaseSpeed = wavePreview.reduce((min, p) => Math.min(min, p.speed || 1), Infinity);
-		this._spawnBaseSpeed = slowestBaseSpeed * speedMult;
+		this._spawnBaseSpeed = baseSpeed;
 	}
 
 	// MOD: Deferred spawn queue tick — called each frame from Game.animate()
@@ -1550,57 +1499,64 @@ export class Area {
 		return selected;
 	}
 
-	// ENDLESS MODE: Spawn multiple bosses with escort enemies
+	// A detailed preview contains one group per icon and one stat line per rank.
+	// Keep the single-template lookup cheap for scene transitions.
+	getWavePreview(waveNum, { detailed = false } = {}) {
+		if (waveNum < 100) return this.waves[waveNum]?.preview?.[0];
+		if (waveNum % 100 !== 0) {
+			if (detailed) return this.getEndlessWavePlan(waveNum).groups;
+			return (this.waves[((waveNum - 1) % 100) + 1] || this.waves[1])?.preview?.[0];
+		}
+
+		let boss = e[BOSS_KEYS[this.routeNumber] || 'shaymin'];
+		if (waveNum === 100) {
+			// Enemy applies both the five-wave bonus and the doubling after the shiny roll.
+			boss ??= Object.values(BOSS_KEYS).map(key => e[key]).find(Boolean);
+			if (!boss && !this.waves[100]?.wave) boss = e.rattata || Object.values(e)[0];
+			if (!detailed) return boss;
+			if (!boss) return []; // use the vanilla wave table as a last resort
+			return [{ template: boss, count: 1, variants: [{ kind: 'boss', count: 1, enemy: boss }] }];
+		}
+		if (!detailed) return boss;
+		if (!boss) return [];
+
+		const wavesPast100 = waveNum - 100;
+		const ewp = this.getEffectiveWP(wavesPast100);
+		const bossCount = Math.floor(waveNum / 100);
+		const escortCount = Math.min(100, Math.floor((waveNum - 200) / 50) * 5);
+		// Preserve the five-wave multiplier and the growth transition at wave 2,200.
+		let hpMult = 1 + 0.02 * Math.floor((waveNum - 1) / 5);
+		hpMult *= ewp <= 1500 ? Math.pow(2, ewp / 335)
+			: Math.pow(2, 1500 / 335) * Math.pow((ewp - 1500) / 200 + 1, 0.85);
+		const regenScale = 0.0167 * ewp / (ewp + 3000);
+		const group = (template, kind, count, weight, countFactor) => {
+			const hp = Math.floor(template.hp * hpMult * weight * countFactor * 0.775);
+			const enemy = {
+				...template, hp,
+				armor: Math.floor((template.armor || 0) * (1 + 0.03 * ewp)),
+				speed: template.speed * (1 + 0.3 * Math.log2(1 + ewp / 2500)),
+				regeneration: Math.max(template.regeneration || 0, Math.floor(hp * regenScale)),
+				gold: Math.floor(template.gold * (1 + wavesPast100 * 0.11))
+			};
+			return { template, count, variants: [{ kind, count, enemy }] };
+		};
+		const groups = [group(boss, 'boss', bossCount, 2, 1 / Math.pow(bossCount, 2 / 3))];
+		if (escortCount > 0) {
+			const escorts = this.getEscortTypes(waveNum, 3);
+			escorts.forEach((template, index) => {
+				const count = Math.ceil((escortCount - index) / escorts.length);
+				groups.push(group(template, 'escort', count, 0.75, 1 / Math.pow(escortCount, 0.35)));
+			});
+		}
+		return groups;
+	}
+
 	spawnEndlessBossWave() {
 		const wave = this.waveNumber;
-		const bossCount = Math.floor(wave / 100);
-
-		const bossKey = BOSS_KEYS[this.routeNumber] || 'shaymin';
-		const boss = e[bossKey];
-
-		if (!boss) {
-			console.warn('Boss not found:', bossKey);
-			return;
-		}
-
-		const wavesPast100 = wave - 100;
-		// MOD: Effective wp for scaling — compressed past wave 1000
-		const ewp = this.getEffectiveWP(wavesPast100);
-		const bonusSteps = Math.floor((wave - 1) / 5);
-		let bossHpMult = 1 + 0.02 * bonusSteps;
-		// MOD: Boss HP scaling — exponential up to ewp 1500, polynomial tail after
-		// Prevents astronomical HP at very high waves while keeping 100-2200 unchanged
-		if (ewp <= 1500) {
-			bossHpMult *= Math.pow(2, ewp / 335);
-		} else {
-			const anchor = Math.pow(2, 1500 / 335); // ~22.3x at ewp=1500
-			const extra = ewp - 1500;
-			bossHpMult *= anchor * Math.pow(extra / 200 + 1, 0.85);
-		}
-
-		// MOD: Boss HP divided by bossCount^(2/3) — stronger reduction than sqrt
-		// sqrt(52) = 7.2x reduction, cbrt(52^2) = 13.9x reduction
-		// Prevents late-game boss waves from being impossible due to sheer numbers
-		const bossCountFactor = 1 / Math.pow(Math.max(1, bossCount), 2/3);
-		const bossHp = Math.floor(boss.hp * bossHpMult * 2 * bossCountFactor * 0.775); // shifted W5200→W5000
-
-		// MOD: Boss speed and regen scaling
-		const bossSpeedMult = 1 + 0.3 * Math.log2(1 + ewp / 2500); // slowed: 30% speed scaling
-		// MOD: Boss regen at 1.67% asymptotic (reduced from 2.5%)
-		const bossRegenScale = 0.0167 * ewp / (ewp + 3000);
-		// MOD: Boss regen — flat percentage of max HP, no DPS-based cap
-		const escortCount = Math.min(100, Math.floor((wave - 200) / 50) * 5);
-		const bossRegen = Math.max(boss.regeneration || 0, Math.floor(bossHp * bossRegenScale));
-
-		const scaledBoss = {
-			...boss,
-			hp: bossHp,
-			armor: Math.floor((boss.armor || 0) * (1 + 0.03 * ewp)),
-			speed: boss.speed * bossSpeedMult,
-			regeneration: bossRegen,
-			gold: Math.floor(boss.gold * (1 + wavesPast100 * 0.11))
-		};
-
+		const [boss, ...escorts] = this.getWavePreview(wave, { detailed: true });
+		if (!boss) return;
+		const bossCount = boss.count;
+		const scaledBoss = boss.variants[0].enemy;
 		const waypointEnemy = this.waypoints[Math.floor(Math.random() * this.waypoints.length)];
 		const bossSpacing = Math.max(80, 150 - Math.floor(wave / 10));
 
@@ -1619,58 +1575,17 @@ export class Area {
 			);
 		}
 
-		// MOD: Add scaled escort enemies at wave 300+
-		// Escort count scales slower and caps at 100 to prevent overwhelming numbers
-		if (wave >= 300) {
-			const escortTypes = this.getEscortTypes(wave, 3);
-
-			// Escorts get HP scaled down by escort count (gentler than bosses — escorts are the real threat)
-			const escortCountFactor = 1 / Math.pow(Math.max(1, escortCount), 0.35);
-
-			for (let i = 0; i < escortCount && escortTypes.length > 0; i++) {
-				const escortTemplate = escortTypes[i % escortTypes.length];
-				const escortHp = Math.floor(escortTemplate.hp * bossHpMult * 0.75 * escortCountFactor * 0.775); // Escorts = balanced support threats
-				const escortRegen = Math.max(escortTemplate.regeneration || 0, Math.floor(escortHp * bossRegenScale));
-				const scaledEscort = {
-					...escortTemplate,
-					hp: escortHp,
-					armor: Math.floor((escortTemplate.armor || 0) * (1 + 0.03 * ewp)),
-					speed: escortTemplate.speed * bossSpeedMult,
-					regeneration: escortRegen,
-					gold: Math.floor(escortTemplate.gold * (1 + wavesPast100 * 0.11))
-				};
-
-				const xOffset = (bossCount + 1) * bossSpacing + (i + 1) * 25;
-				const spawnPos = this.getSpawnPosition(waypointEnemy, xOffset);
-				this.enemies.push(
-					new Enemy(
-						spawnPos.x,
-						spawnPos.y,
-						scaledEscort,
-						waypointEnemy,
-						this.main,
-						this.main.game.ctx,
-					)
-				);
-			}
+		const escortCount = escorts.reduce((sum, group) => sum + group.count, 0);
+		for (let i = 0; i < escortCount; i++) {
+			const escort = escorts[i % escorts.length].variants[0].enemy;
+			const xOffset = (bossCount + 1) * bossSpacing + (i + 1) * 25;
+			const spawnPos = this.getSpawnPosition(waypointEnemy, xOffset);
+			this.enemies.push(new Enemy(spawnPos.x, spawnPos.y, { ...escort }, waypointEnemy, this.main, this.main.game.ctx));
 		}
 	}
 
-	// WAVE 100: Spawn single boss
 	spawnWave100Boss() {
-		const bossKey = BOSS_KEYS[this.routeNumber] || 'shaymin';
-		let boss = e[bossKey];
-
-		if (!boss) {
-			console.warn('Boss not found:', bossKey, '- trying fallbacks');
-			for (const fallbackKey of Object.values(BOSS_KEYS)) {
-				if (e[fallbackKey]) {
-					boss = e[fallbackKey];
-					break;
-				}
-			}
-		}
-
+		const boss = this.getWavePreview(100);
 		if (!boss) {
 			const vanillaWave = this.waves[100];
 			if (vanillaWave && vanillaWave.wave) {
@@ -1695,10 +1610,6 @@ export class Area {
 				});
 				return;
 			}
-			boss = e.rattata || Object.values(e)[0];
-		}
-
-		if (!boss) {
 			this.waveActive = false;
 			return;
 		}
@@ -1715,19 +1626,6 @@ export class Area {
 				this.main.game.ctx,
 			)
 		);
-	}
-
-	// ENDLESS MODE: Get wave preview for endless waves
-	getWavePreview(waveNum) {
-		if (waveNum <= 100) {
-			return this.waves[waveNum]?.preview?.[0];
-		}
-		if (waveNum % 100 === 0) {
-			const bossKey = BOSS_KEYS[this.routeNumber] || 'shaymin';
-			return e[bossKey];
-		}
-		const templateWaveNum = ((waveNum - 1) % 100) + 1;
-		return this.waves[templateWaveNum]?.preview?.[0];
 	}
 
 	recalculateAuras() {

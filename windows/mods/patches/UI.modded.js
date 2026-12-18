@@ -125,158 +125,124 @@ export class UI {
 		}, true);
 	}
 
+	// Forecast methods are also installed on the stock UI for standalone features.
+	shinyEnemyForecast = false;
+
 	getEffectiveWP(wavesPast100) {
-		if (wavesPast100 <= 900) return wavesPast100;
-		return 900 + (wavesPast100 - 900) / 2;
+		return this.main.area.getEffectiveWP(wavesPast100);
+	}
+
+	getWaveForecast() {
+		const area = this.main.area;
+		const { waveNumber, routeNumber, waves } = area;
+		const cache = this.waveForecast;
+		if (cache?.waveNumber === waveNumber && cache.routeNumber === routeNumber && cache.waves === waves) {
+			return cache.groups;
+		}
+
+		let groups = waveNumber >= 100 && area.getWavePreview
+			? area.getWavePreview(waveNumber, { detailed: true }) : [];
+		if (!groups.length) {
+			const data = waves[waveNumber];
+			const counts = new Map();
+			for (const enemy of data?.wave || []) {
+				if (enemy) counts.set(enemy.id, (counts.get(enemy.id) || 0) + 1);
+			}
+			groups = (data?.preview || []).map(template => {
+				const count = counts.get(template.id) || 0;
+				return { template, count, variants: [{ kind: 'ordinary', count, enemy: template }] };
+			});
+		}
+		this.waveForecast = { waveNumber, routeNumber, waves, groups };
+		return groups;
 	}
 
 	getCurrentWavePreviewList() {
-		const waveNumber = this.main.area.waveNumber;
-		if (waveNumber <= 100) {
-			return this.main.area.waves[waveNumber]?.preview || [];
-		}
-
-		if (waveNumber % 100 === 0) {
-			const preview = [];
-			const boss = this.main.area.getWavePreview(waveNumber);
-			if (boss) preview.push(boss);
-			if (waveNumber >= 300 && typeof this.main.area.getEscortTypes === 'function') {
-				preview.push(...(this.main.area.getEscortTypes(waveNumber, 3) || []));
-			}
-			return preview;
-		}
-
-		const templateWaveNum = ((waveNumber - 1) % 100) + 1;
-		return this.main.area.waves[templateWaveNum]?.preview || [];
+		return this.getWaveForecast().map(group => group.template);
 	}
 
-	scalePreviewEnemy(enemy, waveNumber) {
+	scalePreviewEnemy(enemy, waveNumber, variant, shiny = false) {
 		if (!enemy) return enemy;
-
-		let hp = enemy.hp ?? 0;
-		let armor = enemy.armor ?? 0;
-		let gold = (enemy.gold ?? 0) + this.main.player.extraGold;
-		let speed = enemy.speed ?? 0;
-		let power = enemy.power ?? 0;
-		let regeneration = enemy.regeneration ?? 0;
-		let invisible = !!enemy.invisible;
-
+		const area = this.main.area;
+		if (!variant && waveNumber > 100) {
+			const groups = area.getWavePreview(waveNumber, { detailed: true });
+			variant = groups.find(group => group.template.id === enemy.id)?.variants[0];
+		}
+		const source = variant?.enemy || enemy;
+		let hp = source.hp ?? 0;
+		let armor = source.armor ?? 0;
+		let gold = (source.gold ?? 0) + this.main.player.extraGold;
+		let power = source.power ?? 0;
+		// Match Enemy's constructor order. A shiny is a hypothetical choice, never a roll.
+		if (shiny) {
+			hp = Math.floor(hp * 2);
+			armor = Math.floor(armor * 2);
+			gold = Math.floor(gold * 1000);
+			power = 2;
+		}
 		if (waveNumber <= 100) {
-            const bonusSteps = Math.floor((waveNumber - 1) / 5);
-            const endlessInstalled = typeof this.main.area.spawnEndlessWave === 'function';
-            if (waveNumber !== 100 || endlessInstalled) {
-                hp = Math.floor(hp * (1 + 0.02 * bonusSteps));
-                armor = Math.floor(armor * (1 + 0.01 * bonusSteps));
-            }
-            gold = Math.floor(gold * (1 + 0.15 * bonusSteps));
-            if (waveNumber === 100 && endlessInstalled) { hp *= 2; armor *= 2; }
-        }
-        if (waveNumber > 100) {
-			const wavesPast100 = waveNumber - 100;
-			const ewp = this.getEffectiveWP(wavesPast100);
-
-			if (waveNumber % 100 === 0) {
-				const bossTemplate = this.main.area.getWavePreview(waveNumber);
-				const bossCount = Math.floor(waveNumber / 100);
-				let bossHpMult = Math.pow(2, ewp / 335);
-				if (ewp > 1500) {
-					const anchor = Math.pow(2, 1500 / 335);
-					const extra = ewp - 1500;
-					bossHpMult = anchor * Math.pow(extra / 200 + 1, 0.85);
-				}
-				const bossCountFactor = 1 / Math.pow(Math.max(1, bossCount), 2 / 3);
-				const bossSpeedMult = 1 + 0.3 * Math.log2(1 + ewp / 2500);
-				const bossRegenScale = 0.0167 * ewp / (ewp + 3000);
-				gold = Math.floor((enemy.gold ?? 0) * (1 + wavesPast100 * 0.11)) + this.main.player.extraGold;
-
-				if (bossTemplate && enemy.id === bossTemplate.id) {
-					hp = Math.floor((enemy.hp ?? 0) * bossHpMult * 2 * bossCountFactor * 0.775);
-					armor = Math.floor((enemy.armor ?? 0) * (1 + 0.03 * ewp));
-					speed = (enemy.speed ?? 0) * bossSpeedMult;
-					regeneration = Math.max(enemy.regeneration ?? 0, Math.floor(hp * bossRegenScale));
-				} else {
-					const escortCount = Math.min(100, Math.floor((waveNumber - 200) / 50) * 5);
-					const escortCountFactor = 1 / Math.pow(Math.max(1, escortCount), 0.35);
-					hp = Math.floor((enemy.hp ?? 0) * bossHpMult * 0.75 * escortCountFactor * 0.775);
-					armor = Math.floor((enemy.armor ?? 0) * (1 + 0.03 * ewp));
-					speed = (enemy.speed ?? 0) * bossSpeedMult;
-					regeneration = Math.max(enemy.regeneration ?? 0, Math.floor(hp * bossRegenScale));
-				}
-			} else {
-				const wavePreview = this.getCurrentWavePreviewList();
-				const baseBudget = 160000;
-				let hpMult;
-				if (ewp <= 1300) {
-					hpMult = Math.pow(1.00558, ewp);
-				} else {
-					const base = Math.pow(1.00558, 1300);
-					const extra = ewp - 1300;
-					hpMult = base * Math.pow(extra / 100 + 1, 0.6);
-				}
-				const powerBudget = Math.floor(baseBudget * hpMult * 0.775);
-				const speedMult = 1 + 0.3 * Math.log2(1 + ewp / 2500);
-				const regenScale = 0.0333 * ewp / (ewp + 3000);
-				const linearCount = Math.floor(20 + wavesPast100 * 1.2);
-				const asymptoticCount = Math.floor(200 + 600 * wavesPast100 / (wavesPast100 + 3000));
-				const totalEnemyCount = Math.min(linearCount, asymptoticCount, 600);
-				const hpValues = wavePreview.map(p => p.hp || 100);
-				const inverseHp = hpValues.map(baseHp => 1 / baseHp);
-				const totalInverse = inverseHp.reduce((sum, value) => sum + value, 0);
-				const enemyCounts = inverseHp.map(inv => Math.max(1, Math.floor(totalEnemyCount * (inv / totalInverse))));
-				let totalBaseHp = 0;
-				wavePreview.forEach((previewEnemy, idx) => {
-					totalBaseHp += (previewEnemy.hp || 100) * enemyCounts[idx];
-				});
-				const hpScaleFactor = totalBaseHp > 0 ? powerBudget / totalBaseHp : 1;
-				const minHpPerEnemy = Math.floor(powerBudget / Math.max(1, totalEnemyCount));
-				const invisCap = Math.floor(1000 * wavesPast100 / (wavesPast100 + 6000));
-				const enemyIndex = Math.max(0, wavePreview.findIndex(previewEnemy => previewEnemy.id === enemy.id));
-				const wouldBeInvisible = wavePreview
-					.slice(0, enemyIndex + 1)
-					.filter(previewEnemy => previewEnemy.invisible)
-					.length;
-
-				hp = Math.floor(Math.max(enemy.hp ?? 0, (enemy.hp ?? 0) * hpScaleFactor, minHpPerEnemy));
-				armor = Math.floor((enemy.armor ?? 0) * (1 + 0.03 * ewp));
-				if (armor === 0) armor = Math.floor(hp * 0.05);
-				speed = (enemy.speed ?? 0) * speedMult;
-				regeneration = Math.max(enemy.regeneration ?? 0, Math.floor(hp * regenScale));
-				gold = Math.floor((enemy.gold ?? 0) * (1 + wavesPast100 * 0.11)) + this.main.player.extraGold;
-				invisible = invisible && wouldBeInvisible <= invisCap;
+			const steps = Math.floor((waveNumber - 1) / 5);
+			if (waveNumber !== 100 || area.spawnEndlessWave) {
+				hp = Math.floor(hp * (1 + 0.02 * steps));
+				armor = Math.floor(armor * (1 + 0.01 * steps));
+				if (waveNumber === 100) { hp *= 2; armor *= 2; }
 			}
+			if (steps > 0) gold = Math.floor(gold * (1 + 0.15 * steps));
 		}
-
-		if (typeof this.main.area.inChallenge.toughEnemies == 'number') {
-			hp += Math.floor(hp * (this.main.area.inChallenge.toughEnemies / 100));
-			armor += Math.floor(armor * (this.main.area.inChallenge.toughEnemies / 100));
+		if (typeof area.inChallenge.toughEnemies === 'number') {
+			hp += Math.floor(hp * (area.inChallenge.toughEnemies / 100));
+			armor += Math.floor(armor * (area.inChallenge.toughEnemies / 100));
 		}
-
-		return {
-			...enemy,
-			hp,
-			armor,
-			gold,
-			speed,
-			power,
-			regeneration,
-			invisible,
-		};
+		if (area.inChallenge.draft) {
+			const reduction = waveNumber === 100 ? 0.25 : 0.1;
+			hp -= Math.floor(hp * reduction);
+			armor -= Math.floor(armor * reduction);
+		}
+		if (area.isCustom) {
+			gold = 0;
+			hp += Math.floor(hp * (area.customData.health / 100));
+			armor += Math.floor(armor * (area.customData.armor / 100));
+		}
+		const fog = area.weather === 'fog' && !area.cloudNine;
+		const invisibleCount = fog ? variant?.count : variant?.invisibleCount;
+		const invisible = invisibleCount == null ? fog || !!source.invisible : invisibleCount > 0;
+		return { ...source, hp, armor, gold, power, regeneration: source.regeneration || 0, invisible, invisibleCount };
 	}
 
-	formatPreviewStat(value, significantDigits = 2) {
-		const numericValue = Number(value);
-		if (!Number.isFinite(numericValue) || numericValue === 0) return '0';
+	formatPreviewStat(value, significantDigits) {
+		if (!Number.isFinite(value)) return '0';
+		if (significantDigits && !Number.isInteger(value)) return String(Number(value.toPrecision(significantDigits)));
+		return this.main.utility.numberDot(value, this.main.lang);
+	}
 
-		const absValue = Math.abs(numericValue);
-		const factor = Math.pow(10, significantDigits - Math.ceil(Math.log10(absValue)));
-		const roundedValue = Math.round(numericValue * factor) / factor;
-		if (!Number.isFinite(roundedValue) || roundedValue === 0) return '0';
+	showForecastOptions(group, pos, rank, shiny) {
+		const { lang, area } = this.main;
+		const showOptions = area.waveNumber >= 100 && area.spawnEndlessWave || this.shinyEnemyForecast;
+		this.infoStatContainer.style.top = showOptions ? '50px' : '';
+		for (const row of this.infoStatContainer.children) row.style.height = showOptions ? '15px' : '';
+		if (!showOptions) return;
 
-		if (Math.abs(roundedValue) >= 1000 && this.main?.utility?.numberDot) {
-			return this.main.utility.numberDot(Math.round(roundedValue));
+		const controls = document.createElement('div');
+		controls.style.cssText = 'position:absolute;top:26px;width:100%;display:flex;gap:4px;height:21px';
+		const style = 'flex:1;min-width:0;font:bold 11px sans-serif;border:1px solid #000;border-radius:3px;background:#223148;color:white;cursor:pointer';
+		const ranks = document.createElement('select');
+		ranks.style.cssText = style;
+		for (const { kind, count } of group.variants) {
+			ranks.add(new Option(text.ui.forecast[kind][lang] + ' ×' + count));
 		}
-
-		return roundedValue.toString();
+		ranks.disabled = ranks.length === 1;
+		ranks.selectedIndex = rank;
+		ranks.onchange = () => this.displayEnemyInfo(group.template, pos, ranks.selectedIndex, shiny);
+		controls.append(ranks);
+		if (this.shinyEnemyForecast) {
+			const button = document.createElement('button');
+			button.style.cssText = style + (shiny ? ';background:#f4c850;color:#171d2c' : '');
+			button.textContent = text.ui.forecast.shiny[lang] + ' 1/1000';
+			button.setAttribute('aria-pressed', String(shiny));
+			button.onclick = () => this.displayEnemyInfo(group.template, pos, rank, !shiny);
+			controls.append(button);
+		}
+		this.infoName.append(controls);
 	}
 
 	render() {
@@ -963,9 +929,7 @@ export class UI {
 		this.updateMap();
 
 		const wavePreview = this.getCurrentWavePreviewList();
-		const previewPos = wavePreview.length > 0 ? Math.min(this.enemyPositionDisplay, wavePreview.length - 1) : 0;
-		const previewEnemy = wavePreview[previewPos] || this.main.area.getWavePreview(this.main.area.waveNumber);
-		if (previewEnemy) this.displayEnemyInfo(previewEnemy, previewPos);
+		this.displayEnemyInfo(wavePreview[this.enemyPositionDisplay], this.enemyPositionDisplay);
 
 		this.waveSelectorContainer.style.display = 'none';
 		this.waveSelectorLabel.innerText = text.ui.waveManager[this.main.lang].toUpperCase();
@@ -2352,33 +2316,24 @@ export class UI {
 	    });
 	}
 
-	displayEnemyInfo(enemy, pos) {
-		const wavePreview = this.getCurrentWavePreviewList();
-		if (pos >= this.mapWavePokemon.length || !enemy) {
-			enemy = wavePreview[0];
-			pos = 0;
-		}
-		if (!enemy) return;
-
+	displayEnemyInfo(enemy, pos, rank, shiny) {
+		const groups = this.getWaveForecast();
+		if (!groups[pos]) pos = 0;
+		const group = groups[pos];
+		if (!group) return;
+		enemy = group.template;
+		// Keep the current choice through UI refreshes, reset on changing wave or species.
+		const previous = this.forecastSelection;
+		if (rank == null && previous?.group === group) ({ rank, shiny } = previous);
+		rank ??= 0;
+		shiny ??= false;
+		this.forecastSelection = { group, rank, shiny };
 		this.mapWavePokemon.forEach((pokemon, i) => {
-			pokemon.style.filter = `brightness(0.8)`;
-			if (pos === i) pokemon.style.filter = `brightness(1) drop-shadow(0 0 1px white)`;
-		})
+			pokemon.style.filter = pos === i ? 'brightness(1) drop-shadow(0 0 1px white)' : 'brightness(0.8)';
+		});
 
-		const scaledEnemy = this.scalePreviewEnemy(enemy, this.main.area.waveNumber);
-
-		if (this.main.area.inChallenge.draft) {
-			const reduction = this.main.area.waveNumber === 100 ? 0.25 : 0.1;
-			scaledEnemy.hp -= Math.floor(scaledEnemy.hp * reduction);
-			scaledEnemy.armor -= Math.floor(scaledEnemy.armor * reduction);
-		}
-
-		if (this.main.area.isCustom) {
-			scaledEnemy.gold = 0;
-			scaledEnemy.hp += Math.floor(scaledEnemy.hp * (this.main.area.customData.health / 100));
-			scaledEnemy.armor += Math.floor(scaledEnemy.armor * (this.main.area.customData.armor / 100));
-		}
-
+		const variant = group.variants[rank];
+		const scaledEnemy = this.scalePreviewEnemy(enemy, this.main.area.waveNumber, variant, shiny);
 		if (!['mew', 'calyrex'].includes(enemy.id)) {
 			this.infoName.innerHTML = enemy.name[this.main.lang].toUpperCase();
 			this.infoHealth.innerHTML = `${text.ui.health[this.main.lang].toUpperCase()} <span class="pos-right">${this.formatPreviewStat(scaledEnemy.hp)}</span>`;
@@ -2390,7 +2345,6 @@ export class UI {
 			this.infoSlow.innerHTML = `${text.ui.slow[this.main.lang].toUpperCase()}`;
 			this.infoBurn.innerHTML = `${text.ui.burn[this.main.lang].toUpperCase()}`;
 			this.infoPoison.innerHTML = `${text.ui.poison[this.main.lang].toUpperCase()}`;
-			this.infoInvisible.innerHTML = `${text.ui.invisible[this.main.lang].toUpperCase()} <span class="pos-right">${(scaledEnemy.invisible) ? text.ui.yes[this.main.lang].toUpperCase() : text.ui.no[this.main.lang].toUpperCase()}</span>`;
 			this.infoGold.innerHTML = `${text.ui.gold[this.main.lang].toUpperCase()} <span class="pos-right">$${this.formatPreviewStat(scaledEnemy.gold)}</span>`;
 		} else {
 			this.infoName.innerHTML = enemy.name[this.main.lang].toUpperCase();
@@ -2403,7 +2357,6 @@ export class UI {
 			this.infoSlow.innerHTML = `${text.ui.slow[this.main.lang].toUpperCase()}`;
 			this.infoBurn.innerHTML = `${text.ui.burn[this.main.lang].toUpperCase()}`;
 			this.infoPoison.innerHTML = `${text.ui.poison[this.main.lang].toUpperCase()}`;
-			this.infoInvisible.innerHTML = `${text.ui.invisible[this.main.lang].toUpperCase()} <span class="pos-right" style="color: var(--green);">${(enemy.invisible) ? text.ui.yes[this.main.lang].toUpperCase() : text.ui.no[this.main.lang].toUpperCase()}</span>`;
 			this.infoGold.innerHTML = `${text.ui.gold[this.main.lang].toUpperCase()} <span class="pos-right">$${this.main.utility.numberDot(10000, this.main.lang)}</span>`;
 		}
 
@@ -2429,13 +2382,17 @@ export class UI {
 			this.infoSlow.innerHTML += (enemy.canSlow) ? `<span class="pos-right" style="color: var(--green);">${text.ui.vulnerable[this.main.lang].toUpperCase()}</span>` : `<span class="pos-right" style="color: #999;">${text.ui.resistant[this.main.lang].toUpperCase()}</span>`
 			this.infoBurn.innerHTML += (enemy.canBurn) ? `<span class="pos-right" style="color: var(--green);">${text.ui.vulnerable[this.main.lang].toUpperCase()}</span>` : `<span class="pos-right" style="color: #999;">${text.ui.resistant[this.main.lang].toUpperCase()}</span>`
 			this.infoPoison.innerHTML += (enemy.canPoison) ? `<span class="pos-right" style="color: var(--green);">${text.ui.vulnerable[this.main.lang].toUpperCase()}</span>` : `<span class="pos-right" style="color: #999;">${text.ui.resistant[this.main.lang].toUpperCase()}</span>`
-			this.infoInvisible.innerHTML +=  (enemy.invisible) ? `<span class="pos-right" style="color: var(--green);">${text.ui.yes[this.main.lang].toUpperCase()}</span>` : `<span class="pos-right" style="color: var(--red);">${text.ui.no[this.main.lang].toUpperCase()}</span>`
 		} else {
 			this.infoStun.innerHTML += '<span class="pos-right">???</span>';
 			this.infoSlow.innerHTML += '<span class="pos-right">???</span>';
 			this.infoBurn.innerHTML += '<span class="pos-right">???</span>';
 			this.infoPoison.innerHTML += '<span class="pos-right">???</span>';
 		}
+		const mixed = scaledEnemy.invisible && scaledEnemy.invisibleCount < variant.count;
+		const visibility = mixed ? scaledEnemy.invisibleCount + '/' + variant.count
+			: (scaledEnemy.invisible ? text.ui.yes : text.ui.no)[this.main.lang].toUpperCase();
+		this.infoInvisible.innerHTML = `${text.ui.invisible[this.main.lang].toUpperCase()} <span class="pos-right">${visibility}</span>`;
+		this.showForecastOptions(group, pos, rank, shiny);
 		this.enemyPositionDisplay = pos;
 	}
 
@@ -2443,7 +2400,7 @@ export class UI {
 		this.mapRecord.innerHTML = `<span class="msrre">${this.main.utility.drawStarEmoji(this.main.uiTheme)}</span>${this.main.player.records[this.main.area.map.id]}`;
 
 		const wavePreview = this.getCurrentWavePreviewList();
-		const pokemonCount = this.getWavePreviewCounts(wavePreview);
+		const pokemonCount = this.getWaveForecast().map(group => group.count);
 
 		this.mapWavePokemonContainer.innerHTML = "";
 		this.mapWavePokemon = [];
@@ -2485,51 +2442,6 @@ export class UI {
 			this.mapRecord.innerHTML = `<span class="msrre">${this.main.utility.drawStarEmoji(this.main.uiTheme)}</span>???`;
 			this.mapRoute.innerHTML = this.main.area.map.name[this.main.lang].toUpperCase()
 		}
-	}
-
-	getWavePreviewCounts(wavePreview) {
-		const waveNumber = this.main.area.waveNumber;
-		const countsById = {};
-
-		if (waveNumber <= 100) {
-			const actualWave = this.main.area.waves[((waveNumber - 1) % 100) + 1]?.wave || [];
-			actualWave.forEach(pokemon => {
-				if (!pokemon) return;
-				countsById[pokemon.id] = (countsById[pokemon.id] || 0) + 1;
-			});
-			return wavePreview.map(pokemon => countsById[pokemon.id] || 0);
-		}
-
-		if (waveNumber % 100 === 0) {
-			const boss = this.main.area.getWavePreview(waveNumber);
-			if (boss) countsById[boss.id] = Math.floor(waveNumber / 100);
-
-			if (waveNumber >= 300 && typeof this.main.area.getEscortTypes === 'function') {
-				const escortTypes = this.main.area.getEscortTypes(waveNumber, 3) || [];
-				const escortCount = Math.min(100, Math.floor((waveNumber - 200) / 50) * 5);
-				for (let i = 0; i < escortCount && escortTypes.length > 0; i++) {
-					const escort = escortTypes[i % escortTypes.length];
-					countsById[escort.id] = (countsById[escort.id] || 0) + 1;
-				}
-			}
-
-			return wavePreview.map(pokemon => countsById[pokemon.id] || 0);
-		}
-
-		const wavesPast100 = waveNumber - 100;
-		const linearCount = Math.floor(20 + wavesPast100 * 1.2);
-		const asymptoticCount = Math.floor(200 + 600 * wavesPast100 / (wavesPast100 + 3000));
-		const totalEnemyCount = Math.min(linearCount, asymptoticCount, 600);
-		const hpValues = wavePreview.map(pokemon => pokemon.hp || 100);
-		const inverseHp = hpValues.map(hp => 1 / hp);
-		const totalInverse = inverseHp.reduce((sum, value) => sum + value, 0);
-		const enemyCounts = inverseHp.map(inv => Math.max(1, Math.floor(totalEnemyCount * (inv / totalInverse))));
-
-		wavePreview.forEach((pokemon, idx) => {
-			countsById[pokemon.id] = (countsById[pokemon.id] || 0) + enemyCounts[idx];
-		});
-
-		return wavePreview.map(pokemon => countsById[pokemon.id] || 0);
 	}
 
 	countPokemon(grupo) {
@@ -2755,7 +2667,7 @@ export class UI {
 		this.main.area.loadArea(mapId);
 		this.main.UI.update();
 		if (!this.main.area.isCustom) saveData(this.main.player, this.main.team, this.main.box, this.main.area, this.main.shop, this.main.teamManager);
-		const previewEnemy = this.main.area.getWavePreview(this.main.area.waveNumber);
+		const previewEnemy = this.getCurrentWavePreviewList()[0];
 		if (previewEnemy) this.main.UI.displayEnemyInfo(previewEnemy, 0);
 		this.main.area.checkWeather();
 		playSound('step', 'ui');

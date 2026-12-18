@@ -1,5 +1,13 @@
 export const text = {
 	ui: {
+		forecast: {
+			ordinary: ['Ordinary', 'Normal', 'Ordinaire', 'Normal', 'Normale', 'Normal', '通常', '일반', '普通', 'Zwykły'],
+			elite: ['Elite', 'Élite', 'Élite', 'Elite', 'Élite', 'Elite', 'エリート', '정예', '精英', 'Elita'],
+			champion: ['Champion', 'Campeón', 'Champion', 'Campeão', 'Campione', 'Champion', 'チャンピオン', '챔피언', '冠军', 'Czempion'],
+			boss: ['Boss', 'Jefe', 'Boss', 'Chefe', 'Boss', 'Boss', 'ボス', '보스', '首领', 'Boss'],
+			escort: ['Escort', 'Escolta', 'Escorte', 'Escolta', 'Scorta', 'Eskorte', '護衛', '호위', '护卫', 'Eskorta'],
+			shiny: ['Shiny', 'Variocolor', 'Chromatique', 'Shiny', 'Shiny', 'Schillernd', '色違い', '색이 다른', '闪光', 'Shiny'],
+		},
 		empty: ['Empty', 'Vacío', 'Vide', 'Vazio', 'Vuoto', 'Leer', '空き', '빈 슬롯', '空位', 'Pusty'],
 		deploy: ['Deploy', 'Desplegar', 'Déployer', 'Implantar', 'Schierare', 'Platzieren', '配置', '배치', '部署', 'Rozmieść'],
 		deploying: ['Deploying', 'Desplegando', 'Déploiement', 'Implantando', 'Schierando…', 'Platzieren…', '配置中', '배치 중', '部署中', 'Rozmieszczanie'],

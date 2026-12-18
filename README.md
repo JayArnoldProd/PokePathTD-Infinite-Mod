@@ -1,12 +1,28 @@
 <img width="1845" height="566" alt="pokeinfinite2" src="https://github.com/user-attachments/assets/7be40fa2-48fb-459d-8e8a-b1d2fd3de027" />
 
-# PokePath TD: INFINITE - Enhanced Mod Pack v1.8.2
+# PokéPath TD INFINITE 1.8.2 • Live ranked play
 
-**For PokéPath TD v1.8.2 on Windows.** macOS remains on its older release track.
+**[Download INFINITE for Android handhelds (.apk)](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/Path-INFINITE-1.8.2.apk)** · [All release files](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/latest) · [Live standings](https://path-td-league.jayarnold.chatgpt.site/)
 
+| Platform | INFINITE | Vanilla |
+| --- | --- | --- |
+| Android 11+ | [INFINITE APK](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/Path-INFINITE-1.8.2.apk) | [Vanilla APK](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/Path-Vanilla-1.8.2.apk) |
+| Windows | [INFINITE portable ZIP](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/Path-INFINITE-1.8.2-Windows.zip) | [Vanilla portable ZIP](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/Path-Vanilla-1.8.2-Windows.zip) |
+
+For Retroid Pocket 5 and compatible Android handhelds, download the APK directly and install it on the device. Use landscape orientation, a current Android System WebView and touch controls for tower placement. Install over an existing matching edition to keep its local data. Export a backup before updating. Hardware support and frame rate vary. These APKs do not run on Linux-only handhelds.
+
+On Windows, extract the portable ZIP to its own folder and launch the included EXE. The [optional mod manager](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/PokePath-TD-INFINITE-Windows-v1.8.2-live.1.zip) works with the official Windows 1.8.2 game. macOS stays on its older release track.
+
+## Live ranked season
+
+Open **Camp → Leaderboard → Online** in INFINITE or **Records → Online** in Vanilla. Choose one starter. Place, move, recall, retarget and level towers during a wave. The server checks the orders, runs the battle and awards the result. The two modes have separate standings shared across Windows and Android.
+
+The live season starts fresh. Previous standings remain available. Ordinary saves and INFINITE’s offline Camp stay local. Ranked has a dedicated interface, with some secrets handled through Routes. See [rules and differences](league/PLAY.md) and the [Android controls](android/README.md).
+
+## Windows mod manager
 Endless waves, optional 10x speed, paused micromanagement, shiny improvements and save tools, rebased onto the new game.
 
-**Windows refresh — December 14, 2026**
+**Windows 1.8.2 compatibility**
 
 - Updated for the official Windows 1.8.2 release.
 - Includes vanilla's Mega Banette and Mega Medicham placement fixes, expanded Draft picks and Moxie counter.
@@ -112,7 +128,7 @@ Your save data is kept separate and is not overwritten by the installer.
 ## 📥 Downloads
 
 **Latest + fallback releases:**
-- **Windows (latest 1.8.2):** [PokePath-TD-INFINITE-Windows-v1.8.2.zip](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2/PokePath-TD-INFINITE-Windows-v1.8.2.zip)
+- **Windows (latest 1.8.2):** [PokePath-TD-INFINITE-Windows-v1.8.2-live.1.zip](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.8.2-live.1/PokePath-TD-INFINITE-Windows-v1.8.2-live.1.zip)
 - **Windows (older 1.6.1):** [PokePath-TD-INFINITE-Windows-v1.6.1.zip](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.6.1/PokePath-TD-INFINITE-Windows-v1.6.1.zip)
 - **Windows (older):** [PokePath-TD-INFINITE-Windows-v1.4.4.zip](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.4.4/PokePath-TD-INFINITE-Windows-v1.4.4.zip)
 - **macOS ZIP (older 1.4.4):** [PokePath-TD-INFINITE-Mac-v1.4.4.zip](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/download/v1.4.4/PokePath-TD-INFINITE-Mac-v1.4.4.zip)
@@ -138,11 +154,11 @@ Your save data is kept separate and is not overwritten by the installer.
 
 ---
 
-## 📦 Installation
+## 📦 Mod manager installation
 
 ### Windows
 
-1. Download **`PokePath-TD-INFINITE-Windows-v1.8.2.zip`** from the [v1.8.2 release](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.8.2).
+1. Download **`PokePath-TD-INFINITE-Windows-v1.8.2-live.1.zip`** from the [live release](https://github.com/JayArnoldProd/PokePathTD-Infinite-Mod/releases/tag/v1.8.2-live.1).
 2. Extract it anywhere.
 3. Copy the included **`mods`** folder into your game directory:
    ```
